@@ -366,6 +366,7 @@ function buildTown(){
     if (Math.hypot(x-TUNNEL_HILL[0], z-TUNNEL_HILL[1]) < 44) continue;   // tunnelbakken
     if (Math.hypot(x-LAKE[0], z-LAKE[1]) < 54) continue;                  // søen
     if (Math.abs(x-FARM[0]) < 46 && Math.abs(z-FARM[1]) < 42) continue;   // gården
+    if (x > 40 && x < 155 && z > 130 && z < 205) continue;                // marker ved soen
     if (Math.hypot(x-190, z+40) < 46) continue;                            // slot og torv
     if (z > -52 && z < -28 && x > 76) continue;                            // slotvej
     var nearPk = false;
@@ -837,6 +838,7 @@ function buildNature(){
     if (Math.abs(x) < 7 && z > 78 && z < 142) return true;                    // stationsti
     if (Math.hypot(x-190, z+40) < 34) return true;                            // slottomt
     if (z > -50 && z < -30 && x > 78 && x < 182) return true;                 // vej til slottet
+    if (x > 40 && x < 155 && z > 130 && z < 205) return true;                 // landbrugsområdet ved den store sø
     return false;
   }
   for (i = 0; i < 100; i++){
@@ -1067,11 +1069,11 @@ function buildNature(){
   noShadow(box(2.2, 0.16, 0.7, 0x9a6b3f, 202, 0.5, -135.2));     // bænkens sæde
   noShadow(box(2.2, 0.55, 0.14, 0x9a6b3f, 202, 0.85, -135.55));  // bænkens ryglæn
 
-  // (A) skoven: 40-50 løvtrær (eg og bøg) blanding via rnd()
+  // (A) skoven: 95 løvtrær (eg og bøg) blanding via rnd() — større område bag slottet
   var forestCount = 0, forestTries = 0;
-  while (forestCount < 46 && forestTries < 3000){
+  while (forestCount < 95 && forestTries < 6000){
     forestTries++;
-    var ftx = 150 + rnd()*95, ftz = -170 + rnd()*150;
+    var ftx = 138 + rnd()*107, ftz = -195 + rnd()*187;            // x 138-245, z -195 til -8
     if (blocked(ftx, ftz)) continue;                             // holder veje, vand, slot m.v. på afstand
     if (distToPath(ftx, ftz) < 3.5) continue;                    // træer holder sig fra stien
     var fth = 3 + rnd()*6;                                       // totalhøjde 3-9 enheder
@@ -1098,8 +1100,38 @@ function buildNature(){
     forestCount++;
   }
 
-  // (B) vilde dyr: 5 råvildt (2 hanne med hjortegevir), 3 harer og 1 ræv
+  // (A2) flere træer ned ved slottet: 26 løvtrær i en ring omkring (190,-40), afstand 36-72
+  var ringCount = 0, ringTries = 0;
+  while (ringCount < 26 && ringTries < 2000){
+    ringTries++;
+    var ringA = rnd()*Math.PI*2, ringR = 36 + rnd()*36;           // 36-72 fra slottet
+    var rtx = 190 + Math.cos(ringA)*ringR, rtz = -40 + Math.sin(ringA)*ringR;
+    if (blocked(rtx, rtz)) continue;
+    if (distToPath(rtx, rtz) < 3.5) continue;
+    var rth = 3 + rnd()*6, rttrunk = rth*0.45;
+    cyl(0.5, 0.7, rttrunk, 0x6d4c2f, rtx, rttrunk/2, rtz, 6);      // stamme
+    if (rnd() < 0.55){
+      var rtOakN = 2 + (rnd() < 0.5 ? 1 : 0);                      // eg: brede runde kroner
+      for (j = 0; j < rtOakN; j++){
+        var rtOakR = 2.2 + rnd()*1.6;
+        var rtOakM = sph(rtOakR, 0x3e7d32, rtx + (rnd()-0.5)*1.2, rttrunk + rtOakR*0.55 + j*0.4, rtz + (rnd()-0.5)*1.2, 7);
+        rtOakM.scale.y = 0.85;
+      }
+    } else {
+      var rtBeechCol = rnd() < 0.5 ? 0x6fb85a : 0x5aa64a;          // bøg: aflange kroner
+      var rtBeechN = 1 + (rnd() < 0.5 ? 1 : 0);
+      for (j = 0; j < rtBeechN; j++){
+        var rtBeechR = 1.4 + rnd()*0.9;
+        var rtBeechM = sph(rtBeechR, rtBeechCol, rtx + (rnd()-0.5)*0.8, rttrunk + rtBeechR*1.0 + j*0.8, rtz + (rnd()-0.5)*0.8, 7);
+        rtBeechM.scale.y = 1.2;
+      }
+    }
+    ringCount++;
+  }
+
+  // (B) bevægelige vilde dyr: 5 råvildt (2 hanne med hjortegevir), 3 harer og 1 ræv
   var animalSpots = [];
+  var vildt = [];   // {g, bx, bz, phase, speed, r} — dyrene vandrer rundt om deres baseposition
   function findSpot(){
     for (var att = 0; att < 300; att++){
       var ax4 = 150 + rnd()*95, az4 = -170 + rnd()*150;
@@ -1114,8 +1146,7 @@ function buildNature(){
     return null;
   }
   function makeDeer(x, z, male){
-    var dg = grp(x, 0, z);
-    dg.rotation.y = rnd()*Math.PI*2;                             // tilfældig retning
+    var dg = grp(x, 0, z);                                       // gruppen går rundt i tick'en
     box(1.7, 0.95, 0.85, 0x8a6240, 0, 1.15, 0, 0, dg);           // krop
     cyl(0.09, 0.09, 1.1, 0x6d4c2f, 0.6, 0.55, 0.28, 5, dg);      // ben
     cyl(0.09, 0.09, 1.1, 0x6d4c2f, 0.6, 0.55, -0.28, 5, dg);
@@ -1127,19 +1158,20 @@ function buildNature(){
       cone(0.09, 0.55, 0x5a4632, 0.95, 2.7, 0.14, 5, dg);        // hjortegevir
       cone(0.09, 0.55, 0x5a4632, 0.95, 2.7, -0.14, 5, dg);
     }
+    vildt.push({g: dg, bx: x, bz: z, phase: rnd()*Math.PI*2, speed: 0.15 + rnd()*0.25, r: 3 + rnd()*3, ry: -Math.PI/2});
   }
   function makeHare(x, z){
     var hg = grp(x, 0, z);
-    hg.rotation.y = rnd()*Math.PI*2;
     sph(0.28, 0xcfc4b4, 0, 0.3, 0, 6, hg);                       // krop
     box(0.07, 0.3, 0.07, 0xcfc4b4, 0.07, 0.68, -0.08, 0, hg);    // øre
     box(0.07, 0.3, 0.07, 0xcfc4b4, -0.07, 0.68, -0.08, 0, hg);   // øre
+    vildt.push({g: hg, bx: x, bz: z, phase: rnd()*Math.PI*2, speed: 0.2 + rnd()*0.2, r: 3 + rnd()*3});
   }
   function makeFox(x, z){
     var fg = grp(x, 0, z);
-    fg.rotation.y = rnd()*Math.PI*2;
     sph(0.3, 0xd9772f, 0, 0.32, 0, 6, fg);                       // krop
     sph(0.13, 0xffffff, 0, 0.34, -0.42, 6, fg);                  // hvid halespids
+    vildt.push({g: fg, bx: x, bz: z, phase: rnd()*Math.PI*2, speed: 0.15 + rnd()*0.25, r: 4 + rnd()*2});
   }
   for (i = 0; i < 5; i++){
     var dspot = findSpot();
@@ -1151,6 +1183,71 @@ function buildNature(){
   }
   var fspot = findSpot();
   if (fspot) makeFox(fspot[0], fspot[1]);
+
+  // Én tick får alle dyrene til langsomt at vandre rundt om deres baseposition
+  addTick(function(t){
+    for (var k = 0; k < vildt.length; k++){
+      var a = vildt[k];
+      a.g.position.x = a.bx + Math.sin(t*a.speed + a.phase)*a.r;
+      a.g.position.z = a.bz + Math.cos(t*a.speed*0.8 + a.phase)*a.r;
+      // kigger i bevægelsesretningen (deer-modellen peger +x, derfor ry-forskydningen)
+      a.g.rotation.y = Math.atan2(Math.cos(t*a.speed + a.phase)*a.r*a.speed, -Math.sin(t*a.speed*0.8 + a.phase)*a.r*a.speed*0.8) + (a.ry || 0);
+    }
+  });
+
+  // ---------- (14) landbrug ved den store sø: fire marker, lade og traktor ----------
+  // a) hvede: gul mark med 6 tætte rækker langs x
+  noShadow(box(26, 0.12, 20, 0xd9b84a, 100, 0.06, 150));
+  for (i = 0; i < 6; i++){
+    noShadow(box(24, 0.1, 1.0, 0xc4a23c, 100, 0.14, 142.5 + i*3));
+  }
+  // b) kartofler: brun mark med 5 okser + små spirer
+  noShadow(box(26, 0.12, 20, 0x8a6240, 130, 0.06, 170));
+  for (i = 0; i < 5; i++){
+    var oz = 163.6 + i*3.2;
+    noShadow(box(24, 0.2, 1.5, 0x6f4e30, 130, 0.15, oz));
+    for (j = 0; j < 5; j++){
+      noShadow(sph(0.24, 0x3e7d32, 122 + j*4, 0.35, oz, 5));
+    }
+  }
+  // c) gulerødder: brun mark med 5 rækker af orange prikker
+  noShadow(box(26, 0.12, 20, 0x9a6b3f, 95, 0.06, 185));
+  for (i = 0; i < 5; i++){
+    var grz = 178.6 + i*3.2;
+    for (j = 0; j < 6; j++){
+      noShadow(sph(0.26, 0xe07b28, 88 + j*3.6, 0.22, grz, 5));
+    }
+  }
+  // d) grønsager: grøn mark med 5 rækker af mørkegrønne prikker
+  noShadow(box(26, 0.12, 20, 0x5f9e46, 65, 0.06, 155));
+  for (i = 0; i < 5; i++){
+    var vz2 = 148.6 + i*3.2;
+    for (j = 0; j < 6; j++){
+      noShadow(sph(0.26, 0x3e7d32, 58 + j*3.6, 0.22, vz2, 5));
+    }
+  }
+  // laden ved (125,140): rød kasse, mørkt tudetag, hvid dør og lille vindue mod syd
+  box(12, 7, 8, 0xa63d2f, 125, 3.5, 140);
+  var tag1 = box(12.8, 0.4, 6.0, 0x4a3226, 125, 8.2, 142); tag1.rotation.x = 0.55;
+  var tag2 = box(12.8, 0.4, 6.0, 0x4a3226, 125, 8.2, 138); tag2.rotation.x = -0.55;
+  noShadow(box(3, 4, 0.3, 0xf2ede2, 125, 2, 144.1));             // hvid dør på sydsiden
+  noShadow(box(1.4, 1.4, 0.3, 0x9fc8e8, 129.5, 4.6, 144.1));     // lille vindue
+  // traktoren ved (137,147) med fronten (+z) vendt mod laden
+  var trk = grp(137, 0, 147);
+  trk.rotation.y = Math.atan2(125 - 137, 140 - 147);
+  box(2, 1.6, 3, 0x2e7d32, 0, 1.3, 0, 0, trk);                   // karrosseri
+  box(1.6, 1.1, 1.2, 0x1f5c26, 0, 2.55, -0.6, 0, trk);           // førerhus
+  var h1 = cyl(1.1, 1.1, 0.5, 0x222222, 1.15, 1.1, -0.9, 10, trk); h1.rotation.z = Math.PI/2;   // baghjul
+  var h2 = cyl(1.1, 1.1, 0.5, 0x222222, -1.15, 1.1, -0.9, 10, trk); h2.rotation.z = Math.PI/2;
+  var h3 = cyl(0.6, 0.6, 0.4, 0x222222, 0.95, 0.6, 1.15, 8, trk); h3.rotation.z = Math.PI/2;   // forhjul
+  var h4 = cyl(0.6, 0.6, 0.4, 0x222222, -0.95, 0.6, 1.15, 8, trk); h4.rotation.z = Math.PI/2;
+  cyl(0.09, 0.09, 1.7, 0x333333, 0.65, 2.7, 0.9, 6, trk);        // udstødningsrør
+  var røg = noShadow(sph(0.3, 0xe8e8e8, 0.65, 3.8, 0.9, 6, trk)); // lille røgknold
+  addTick(function(t){
+    var s = 1 + 0.25*Math.sin(t*1.6);
+    røg.scale.set(s, s, s);
+    røg.position.y = 3.8 + 0.15*Math.sin(t*0.9);
+  });
 }
 ;
 function buildLife(){
