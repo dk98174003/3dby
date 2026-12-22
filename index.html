@@ -98,7 +98,7 @@ function grp(x,y,z){
 function noShadow(m){ m.userData.noShadow = true; return m; }
 
 // ===== delt layout (by + natur bruger det samme) =====
-var RIVER = [[-125,-153],[-112,-118],[-98,-86],[-88,-54],[-83,-26],[-74,-16],[-62,2],[-58,24],[-70,44],[-96,60],[-128,70],[-166,74],[-204,68],[-238,50],[-262,20],[-276,-16],[-280,-60]];
+var RIVER = [[-125,-153],[-114,-120],[-102,-92],[-96,-62],[-94,-32],[-94,-2],[-96,28],[-104,50],[-128,70],[-166,74],[-204,68],[-238,50],[-262,20],[-276,-16],[-280,-60]];
 var PEAKS = [
   [-170,-190,55,85,0x7d7a72],
   [-60,-200,45,70,0x8a7f6a],
@@ -272,7 +272,7 @@ function buildTown(){
   }
 
   // ---------- (1) ringvej + fortov + stationsti ----------
-  var roadC = 0x3d3d42, dashC = 0xf2f2f2, walkC = 0xb9b4a8;
+  var roadC = 0x3d3d42, dashC = 0xf2f2f2, walkC = 0xd6cfc0;
   noShadow(box(170, 0.12, 10, roadC, 0, 0.06, 75));
   noShadow(box(170, 0.12, 10, roadC, 0, 0.06, -75));
   noShadow(box(10, 0.12, 140, roadC, 75, 0.06, 0));
@@ -287,10 +287,15 @@ function buildTown(){
     noShadow(box(0.55, 0.1, 3.2, dashC, -75, 0.14, dz));
   }
   // fortov langs ringvejen (inde i ringvejen, så gåvejen ligger i byens centrum)
-  noShadow(box(176, 0.14, 2.6, walkC, 0, 0.07, 68));
-  noShadow(box(176, 0.14, 2.6, walkC, 0, 0.07, -68));
-  noShadow(box(2.6, 0.14, 176, walkC, 68, 0.07, 0));
-  noShadow(box(2.6, 0.14, 176, walkC, -68, 0.07, 0));
+  noShadow(box(176, 0.14, 4, walkC, 0, 0.07, 68));
+  noShadow(box(176, 0.14, 4, walkC, 0, 0.07, -68));
+  noShadow(box(4, 0.14, 176, walkC, 68, 0.07, 0));
+  noShadow(box(4, 0.14, 176, walkC, -68, 0.07, 0));
+  // belagt gårdagensløkke i byens centrum (samme loop som gående-brugene i mod_life)
+  noShadow(box(64, 0.12, 4, 0xcfc6b4, -14, 0.08, 38));
+  noShadow(box(64, 0.12, 4, 0xcfc6b4, -14, 0.08, -22));
+  noShadow(box(4, 0.12, 64, 0xcfc6b4, -44, 0.08, 8));
+  noShadow(box(4, 0.12, 64, 0xcfc6b4, 16, 0.08, 8));
   // sti fra ringvejen til stationen (nord, z=80..126)
   noShadow(box(4, 0.08, 46, 0xcfc7b8, 0, 0.05, 103));
 
@@ -315,8 +320,7 @@ function buildTown(){
       box(1.0, 1.3, 1.0, 0x6e6960, bx + bpx*5.5, 0.4, bz + bpz*8);            // pæle
     }}
   }
-  roadBridge(-77, -19);   // vest: floden løber ind til byen
-  roadBridge(-77, 47);    // vest: floden løber ud mod vandfaldet
+  // broerne er fjernet: floden er nu ført uden om ringvejen (se RIVER i scaffold.js)
 
   // ---------- (3) bygninger: indre by (r<62) + ydre by (152<r<204) ----------
   var pastel = [0xf9c5d1, 0xfce8b2, 0xcde8b2, 0xb2d8f0, 0xd8c2f0, 0xf5d9b8, 0xa8d8c9, 0xf0b8a8];
@@ -1034,6 +1038,119 @@ function buildNature(){
   flag(190, 25, -40);                                            // på donjonen
   flag(190 - 11, 27, -40 - 11);                                  // på to af tårne
   flag(190 + 11, 27, -40 + 11);
+
+  // ---------- (13) stor løvskov bag slottet: sti, eg, bøg og vildt ----------
+  var PATH_PTS = [[85,8],[112,-6],[136,-24],[156,-48],[172,-78],[186,-108],[202,-132]];
+  function distToPath(x, z){                                     // afstand til hele stiens centerlinje
+    var best = 1e9;
+    for (var k = 0; k < PATH_PTS.length - 1; k++){
+      var pax = PATH_PTS[k][0], paz = PATH_PTS[k][1];
+      var pvx = PATH_PTS[k+1][0] - pax, pvz = PATH_PTS[k+1][1] - paz;
+      var wx = x - pax, wz = z - paz;
+      var t = Math.max(0, Math.min(1, (wx*pvx + wz*pvz) / (pvx*pvx + pvz*pvz)));
+      var d = Math.hypot(x - (pax + pvx*t), z - (paz + pvz*t));
+      if (d < best) best = d;
+    }
+    return best;
+  }
+  // stien: jordstier som roterede box-segmenter fra byen og op gennem skoven
+  for (i = 0; i < PATH_PTS.length - 1; i++){
+    var sax = PATH_PTS[i][0], saz = PATH_PTS[i][1];
+    var sbx = PATH_PTS[i+1][0], sbz = PATH_PTS[i+1][1];
+    var sdx = sbx - sax, sdz = sbz - saz;
+    var slen = Math.hypot(sdx, sdz) + 3;                         // lidt overlap i samlingerne
+    var sry = Math.atan2(sdx, sdz);                              // samme vinkelkonvention som floden
+    noShadow(box(3, 0.1, slen, 0x9b7e5a, (sax+sbx)/2, 0.08, (saz+sbz)/2, sry));
+  }
+  // lysning øverst på stien med en bænk
+  noShadow(cyl(5, 5, 0.12, 0x86c06a, 202, 0.07, -132, 12));
+  noShadow(box(2.2, 0.16, 0.7, 0x9a6b3f, 202, 0.5, -135.2));     // bænkens sæde
+  noShadow(box(2.2, 0.55, 0.14, 0x9a6b3f, 202, 0.85, -135.55));  // bænkens ryglæn
+
+  // (A) skoven: 40-50 løvtrær (eg og bøg) blanding via rnd()
+  var forestCount = 0, forestTries = 0;
+  while (forestCount < 46 && forestTries < 3000){
+    forestTries++;
+    var ftx = 150 + rnd()*95, ftz = -170 + rnd()*150;
+    if (blocked(ftx, ftz)) continue;                             // holder veje, vand, slot m.v. på afstand
+    if (distToPath(ftx, ftz) < 3.5) continue;                    // træer holder sig fra stien
+    var fth = 3 + rnd()*6;                                       // totalhøjde 3-9 enheder
+    var ftrunk = fth * 0.45;
+    cyl(0.5, 0.7, ftrunk, 0x6d4c2f, ftx, ftrunk/2, ftz, 6);      // stamme
+    if (rnd() < 0.55){
+      // eg: 2-3 overlappende, brede og runde kroner
+      var oakN = 2 + (rnd() < 0.5 ? 1 : 0);
+      for (j = 0; j < oakN; j++){
+        var oakR = 2.2 + rnd()*1.6;
+        var oakM = sph(oakR, 0x3e7d32, ftx + (rnd()-0.5)*1.2, ftrunk + oakR*0.55 + j*0.4, ftz + (rnd()-0.5)*1.2, 7);
+        oakM.scale.y = 0.85;                                     // trykket krone = bred og rund
+      }
+    } else {
+      // bøg: 1-2 højere, ægformede kroner
+      var beechCol = rnd() < 0.5 ? 0x6fb85a : 0x5aa64a;
+      var beechN = 1 + (rnd() < 0.5 ? 1 : 0);
+      for (j = 0; j < beechN; j++){
+        var beechR = 1.4 + rnd()*0.9;
+        var beechM = sph(beechR, beechCol, ftx + (rnd()-0.5)*0.8, ftrunk + beechR*1.0 + j*0.8, ftz + (rnd()-0.5)*0.8, 7);
+        beechM.scale.y = 1.2;                                    // aflang, opret krone
+      }
+    }
+    forestCount++;
+  }
+
+  // (B) vilde dyr: 5 råvildt (2 hanne med hjortegevir), 3 harer og 1 ræv
+  var animalSpots = [];
+  function findSpot(){
+    for (var att = 0; att < 300; att++){
+      var ax4 = 150 + rnd()*95, az4 = -170 + rnd()*150;
+      if (blocked(ax4, az4)) continue;
+      if (distToPath(ax4, az4) < 3.5) continue;
+      var far = true;
+      for (var pi = 0; pi < animalSpots.length; pi++){
+        if (Math.hypot(ax4 - animalSpots[pi][0], az4 - animalSpots[pi][1]) < 8) { far = false; break; }
+      }
+      if (far){ animalSpots.push([ax4, az4]); return [ax4, az4]; }
+    }
+    return null;
+  }
+  function makeDeer(x, z, male){
+    var dg = grp(x, 0, z);
+    dg.rotation.y = rnd()*Math.PI*2;                             // tilfældig retning
+    box(1.7, 0.95, 0.85, 0x8a6240, 0, 1.15, 0, 0, dg);           // krop
+    cyl(0.09, 0.09, 1.1, 0x6d4c2f, 0.6, 0.55, 0.28, 5, dg);      // ben
+    cyl(0.09, 0.09, 1.1, 0x6d4c2f, 0.6, 0.55, -0.28, 5, dg);
+    cyl(0.09, 0.09, 1.1, 0x6d4c2f, -0.6, 0.55, 0.28, 5, dg);
+    cyl(0.09, 0.09, 1.1, 0x6d4c2f, -0.6, 0.55, -0.28, 5, dg);
+    box(0.3, 0.7, 0.3, 0x8a6240, 0.85, 1.85, 0, 0, dg);          // hals
+    box(0.35, 0.35, 0.5, 0x8a6240, 1.0, 2.25, 0, 0, dg);         // hoved
+    if (male){
+      cone(0.09, 0.55, 0x5a4632, 0.95, 2.7, 0.14, 5, dg);        // hjortegevir
+      cone(0.09, 0.55, 0x5a4632, 0.95, 2.7, -0.14, 5, dg);
+    }
+  }
+  function makeHare(x, z){
+    var hg = grp(x, 0, z);
+    hg.rotation.y = rnd()*Math.PI*2;
+    sph(0.28, 0xcfc4b4, 0, 0.3, 0, 6, hg);                       // krop
+    box(0.07, 0.3, 0.07, 0xcfc4b4, 0.07, 0.68, -0.08, 0, hg);    // øre
+    box(0.07, 0.3, 0.07, 0xcfc4b4, -0.07, 0.68, -0.08, 0, hg);   // øre
+  }
+  function makeFox(x, z){
+    var fg = grp(x, 0, z);
+    fg.rotation.y = rnd()*Math.PI*2;
+    sph(0.3, 0xd9772f, 0, 0.32, 0, 6, fg);                       // krop
+    sph(0.13, 0xffffff, 0, 0.34, -0.42, 6, fg);                  // hvid halespids
+  }
+  for (i = 0; i < 5; i++){
+    var dspot = findSpot();
+    if (dspot) makeDeer(dspot[0], dspot[1], i < 2);              // de to første er hanner
+  }
+  for (i = 0; i < 3; i++){
+    var hspot = findSpot();
+    if (hspot) makeHare(hspot[0], hspot[1]);
+  }
+  var fspot = findSpot();
+  if (fspot) makeFox(fspot[0], fspot[1]);
 }
 ;
 function buildLife(){
