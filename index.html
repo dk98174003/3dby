@@ -98,7 +98,7 @@ function grp(x,y,z){
 function noShadow(m){ m.userData.noShadow = true; return m; }
 
 // ===== delt layout (by + natur bruger det samme) =====
-var RIVER = [[-125,-153],[-112,-118],[-98,-86],[-88,-54],[-83,-26],[-75,-16],[-70,4],[-68,26],[-76,46],[-96,60],[-128,70],[-166,74],[-204,68],[-238,50],[-262,20],[-276,-16],[-280,-60]];
+var RIVER = [[-125,-153],[-112,-118],[-98,-86],[-88,-54],[-83,-26],[-74,-16],[-62,2],[-58,24],[-70,44],[-96,60],[-128,70],[-166,74],[-204,68],[-238,50],[-262,20],[-276,-16],[-280,-60]];
 var PEAKS = [
   [-170,-190,55,85,0x7d7a72],
   [-60,-200,45,70,0x8a7f6a],
@@ -291,8 +291,8 @@ function buildTown(){
   noShadow(box(176, 0.14, 2.6, walkC, 0, 0.07, -83.5));
   noShadow(box(2.6, 0.14, 176, walkC, 83.5, 0.07, 0));
   noShadow(box(2.6, 0.14, 176, walkC, -83.5, 0.07, 0));
-  // sti fra ringvejen til stationen (nord, z=80..138)
-  noShadow(box(4, 0.08, 58, 0xcfc7b8, 0, 0.05, 109));
+  // sti fra ringvejen til stationen (nord, z=80..126)
+  noShadow(box(4, 0.08, 46, 0xcfc7b8, 0, 0.05, 103));
 
   // ---------- (2) broer hvor ringvejen krydser floden ----------
   function roadBridge(bx, bz){
@@ -306,7 +306,7 @@ function buildTown(){
       box(1.0, 1.3, 1.0, 0x6e6960, bx + bpx*5.5, 0.4, bz + bpz*8);            // pæle
     }}
   }
-  roadBridge(-77, -22);   // vest: floden løber ind til byen
+  roadBridge(-77, -19);   // vest: floden løber ind til byen
   roadBridge(-77, 47);    // vest: floden løber ud mod vandfaldet
 
   // ---------- (3) bygninger: indre by (r<62) + ydre by (152<r<204) ----------
@@ -349,6 +349,7 @@ function buildTown(){
     x = Math.cos(a2)*r2; z = Math.sin(a2)*r2;
     if (distToRiver(x, z) < 16) continue;
     if (Math.hypot(x-SMALL_LAKE[0], z-SMALL_LAKE[1]) < SMALL_LAKE[2]+12) continue;  // lille soe
+    if (Math.abs(x) < 30 && z > 100 && z < 140) continue;                    // station
     if (Math.hypot(x-TUNNEL_HILL[0], z-TUNNEL_HILL[1]) < 44) continue;   // tunnelbakken
     if (Math.hypot(x-LAKE[0], z-LAKE[1]) < 54) continue;                  // søen
     if (Math.abs(x-FARM[0]) < 46 && Math.abs(z-FARM[1]) < 42) continue;   // gården
@@ -405,10 +406,27 @@ function buildTown(){
   noShadow(cyl(3.6, 3.6, 0.3, 0x3a76c4, 35, 1.05, 25, 20));
   cyl(0.5, 0.7, 2.6, 0xa9a49c, 35, 2.2, 25, 10);
   sph(0.7, 0x3a76c4, 35, 3.7, 25, 10);
+  // rindende vand: pulserende centralstraale + faldende draaber i bue
+  var jetMat = mat(0x9fd4f2); jetMat.transparent = true; jetMat.opacity = 0.85;
+  var jet = cyl(0.26, 0.4, 2.4, jetMat, 35, 4.9, 25, 8);
+  var drops = [];
+  for (var dj = 0; dj < 12; dj++){
+    drops.push({ m: sph(0.2, jetMat, 35, 4.5, 25, 6), a: dj / 12 * Math.PI * 2, ph: (dj * 0.417) % 1 });
+  }
+  addTick(function(t){
+    jet.scale.y = 0.7 + 0.3 * Math.sin(t * 5.2);
+    jet.position.y = 3.7 + 1.2 * jet.scale.y;
+    for (var i = 0; i < drops.length; i++){
+      var d = drops[i];
+      var u = ((t * 0.55 + d.ph) % 1 + 1) % 1;
+      var r = 0.5 + u * 3.1;
+      d.m.position.set(35 + Math.cos(d.a) * r, 4.4 + 2.4 * u - 5.6 * u * u, 25 + Math.sin(d.a) * r);
+    }
+  });
 
   // ---------- (6) gélygter med varmt skær ----------
   var lampMat = mat(0xffd27f); lampMat.emissive = new T.Color(0xffb340); lampMat.emissiveIntensity = 0.75;
-  var lamps = [[68,30],[68,-30],[-68,30],[-68,-30],[30,68],[-30,68],
+  var lamps = [[68,30],[68,-30],[-52,36],[-52,-36],[30,68],[-30,68],
                [30,-68],[-30,-68],[0,68],[0,-68],[6,120],[-6,120]];
   for(var L=0; L<lamps.length; L++){
     cyl(0.22, 0.28, 6, 0x444444, lamps[L][0], 3, lamps[L][1], 8);
@@ -462,11 +480,11 @@ function buildTown(){
   torus(TRACK_R-1.1, 0.16, 0x8a8f98, 0, 0.32, 0);
   torus(TRACK_R+1.1, 0.16, 0x8a8f98, 0, 0.32, 0);
 
-  // tunnelportaler i bakken (122,0) — banen skærer den ved (126.6, ±29.5)
-  var portA = Math.atan2(29.5, 126.6);
-  [[126.6, 29.5, portA], [126.6, -29.5, -portA]].forEach(function(pt){
+  // tunnelportaler i bakken (122,0) — portalerne sidder i skraantningen, aeaben langs banen
+  var portA = Math.atan2(28.3, 126.4);
+  [[126.4, 28.3, portA], [126.4, -28.3, -portA]].forEach(function(pt){
     var pg = new T.Group();
-    pg.position.set(pt[0], 0, pt[1]); pg.rotation.y = -(pt[2] + Math.PI/2); S.add(pg);
+    pg.position.set(pt[0], 0, pt[1]); pg.rotation.y = -pt[2]; S.add(pg);
     box(5, 5, 1.4, 0x0d0d12, 0, 2.5, -0.4, 0, pg);                          // tunnelaabning
     var ah = new T.Mesh(new T.CylinderGeometry(2.5, 2.5, 1.4, 14), mat(0x0d0d12));
     ah.rotation.x = Math.PI/2; ah.position.set(0, 5, -0.4); pg.add(ah);      // buet top
@@ -480,29 +498,40 @@ function buildTown(){
     rock(1.1, 0x8a8578, 4.0, 0.5, -1.4, pg);
   });
 
-  // ---------- (9) station ved (0,130) ----------
-  box(34, 1.4, 7, 0xcfc9bd, 0, 0.7, 137);
-  box(34, 0.25, 7.4, 0xe8e2d4, 0, 1.45, 137);
+  // ---------- (9) station "Hermes-town" ved (0,123) — indre side af skinnerne ----------
+  box(34, 1.4, 7, 0xcfc9bd, 0, 0.7, 123);
+  box(34, 0.25, 7.4, 0xe8e2d4, 0, 1.45, 123);
   var cx;
   for(cx=-14; cx<=14; cx+=7){
-    cyl(0.18, 0.18, 3.6, 0x5a6570, cx, 3.2, 137, 8);
+    cyl(0.18, 0.18, 3.6, 0x5a6570, cx, 3.2, 123, 8);
   }
-  box(36, 0.5, 9.5, 0x8a3b32, 0, 5.2, 137);
-  box(36.5, 0.3, 10, 0x6e2f28, 0, 5.5, 137);
-  box(12, 6.5, 9, 0xf2e8d8, 22, 3.25, 141);
-  var sr = cone(8.4, 3.2, 0x8a3b32, 22, 8.1, 141, 4); sr.rotation.y = Math.PI/4;
-  box(1.8, 3.0, 0.25, 0x4a3527, 22, 1.5, 136.4);
+  box(36, 0.5, 9.5, 0x8a3b32, 0, 5.2, 123);
+  box(36.5, 0.3, 10, 0x6e2f28, 0, 5.5, 123);
+  box(12, 6.5, 9, 0xf2e8d8, 22, 3.25, 113);
+  var sr = cone(8.4, 3.2, 0x8a3b32, 22, 8.1, 113, 4); sr.rotation.y = Math.PI/4;
+  box(1.8, 3.0, 0.25, 0x4a3527, 22, 1.5, 117.6);
   var winMat = mat(0x9fd8f0); winMat.emissive = new T.Color(0x6fb8d8); winMat.emissiveIntensity = 0.3;
-  box(1.6, 1.6, 0.25, winMat, 19, 3.8, 136.4);
-  box(1.6, 1.6, 0.25, winMat, 25, 3.8, 136.4);
-  var clockFace = cyl(1.1, 1.1, 0.3, 0xf5f5f0, 22, 7.2, 136.3, 16);
+  box(1.6, 1.6, 0.25, winMat, 19, 3.8, 117.6);
+  box(1.6, 1.6, 0.25, winMat, 25, 3.8, 117.6);
+  var clockFace = cyl(1.1, 1.1, 0.3, 0xf5f5f0, 22, 7.2, 117.7, 16);
   clockFace.rotation.x = Math.PI/2;
-  box(0.12, 0.8, 0.1, 0x222222, 22, 7.5, 136.1);
-  box(0.6, 0.12, 0.1, 0x222222, 22.3, 7.2, 136.1);
-  box(4, 0.25, 1.1, 0x9a6b3f, -8, 1.9, 137);
-  box(4, 1.0, 0.2, 0x9a6b3f, -8, 2.4, 137.5);
-  cyl(0.1, 0.1, 3.4, 0x5a6570, 10, 1.7, 133, 6);
-  box(2.6, 1.1, 0.2, 0x2e6db4, 10, 3.6, 133);
+  box(0.12, 0.8, 0.1, 0x222222, 22, 7.5, 117.9);
+  box(0.6, 0.12, 0.1, 0x222222, 22.3, 7.2, 117.9);
+  box(4, 0.25, 1.1, 0x9a6b3f, -8, 1.9, 123);
+  box(4, 1.0, 0.2, 0x9a6b3f, -8, 2.4, 123.5);
+  cyl(0.1, 0.1, 3.4, 0x5a6570, 10, 1.7, 119, 6);
+  box(2.6, 1.1, 0.2, 0x2e6db4, 10, 3.6, 119);
+  // navneskilt "Hermes-town" vendt mod byen
+  box(7.4, 1.7, 0.3, 0x2c3e50, 0, 4.7, 119.4);
+  var nameCv = document.createElement('canvas'); nameCv.width = 256; nameCv.height = 64;
+  var nc = nameCv.getContext('2d');
+  nc.fillStyle = '#2c3e50'; nc.fillRect(0, 0, 256, 64);
+  nc.strokeStyle = '#d8cfa8'; nc.lineWidth = 4; nc.strokeRect(4, 4, 248, 56);
+  nc.fillStyle = '#ffffff'; nc.font = 'bold 30px sans-serif';
+  nc.textAlign = 'center'; nc.textBaseline = 'middle';
+  nc.fillText('Hermes-town', 128, 34);
+  var namePl = new T.Mesh(new T.PlaneGeometry(7, 1.5), new T.MeshBasicMaterial({ map: new T.CanvasTexture(nameCv) }));
+  namePl.position.set(0, 4.7, 119.2); namePl.rotation.y = Math.PI; S.add(namePl);
 
   // ---------- (10) tog: lokomotiv + 3 vogne, stopper ved stationen ----------
   var C = 2 * Math.PI * TRACK_R;
@@ -873,6 +902,47 @@ function buildNature(){
   makeFlock(-40, 46, -20, 30, 0.25);
   makeFlock(70, 54, -40, 38, 0.2);
   makeFlock(0, 62, 60, 55, 0.15);
+
+  // ---------- (11) løvtrær: tynde stubbe + runde kroner blandet blandt fyrrene ----------
+  var LEAF_COLS = [0x4a8f3c, 0x5aa64a, 0x3e7d32, 0x6fb85a];
+  function broadleaf(x, z, s){
+    cyl(0.4*s, 0.55*s, 3.4*s, 0x6d4c2f, x, 1.7*s, z, 6);
+    var c1 = LEAF_COLS[Math.floor(rnd()*LEAF_COLS.length)];
+    sph(2.3*s, c1, x, 4.5*s, z, 8);
+    if (rnd() < 0.65){
+      var c2 = LEAF_COLS[Math.floor(rnd()*LEAF_COLS.length)];
+      sph(1.5*s, c2, x + (rnd()-0.5)*1.6*s, 5.7*s, z + (rnd()-0.5)*1.6*s, 7);
+    }
+  }
+  var leafTrees = [];
+  var lt = 0; tries = 0;
+  while (lt < 10 && tries < 600){
+    tries++;
+    var lx = -250 + rnd()*500, lz = -250 + rnd()*500;
+    if (blocked(lx, lz)) continue;
+    broadleaf(lx, lz, 0.85 + rnd()*0.5);
+    leafTrees.push([lx, lz]);
+    lt++;
+  }
+
+  // ---------- (12) blomstertæpper: små klaser ved træerne og langs bykanterne ----------
+  var FLOWER_COLS = [0xd94b4b, 0xf2c14e, 0xf5f5f0, 0xc96bc9];
+  var spots = leafTrees.slice();
+  for (i = 0; i < 5; i++){                              // ekstra prikker ud til byens kanter
+    var fa = rnd()*Math.PI*2, fr2 = 95 + rnd()*45;
+    spots.push([Math.cos(fa)*fr2, Math.sin(fa)*fr2]);
+  }
+  for (i = 0; i < spots.length && i < 10; i++){
+    var sx = spots[i][0], sz = spots[i][1];
+    if (blocked(sx, sz)) continue;
+    var n = 3 + Math.floor(rnd()*3);                    // 3-5 blomster pr. plet
+    var col = FLOWER_COLS[Math.floor(rnd()*FLOWER_COLS.length)];
+    for (j = 0; j < n; j++){
+      var fx3 = sx + (rnd()-0.5)*3.2, fz3 = sz + (rnd()-0.5)*3.2;
+      if (blocked(fx3, fz3)) continue;
+      noShadow(box(0.35, 0.35, 0.35, col, fx3, 0.35 + rnd()*0.2, fz3, rnd()*Math.PI));
+    }
+  }
 }
 ;
 function buildLife(){
@@ -924,13 +994,26 @@ function buildLife(){
     });
   }
 
-  // (1) 16 people: 10 on sidewalk loop outside ring road (offset +-8 from centerlines +-75)
-  var ringPath = rectPath(83, 0, 0);      // just outside ring road at x/z = +-75
+  // (1) 16 people: 10 strolling the inner-town loop, 6 circling the market square
+  var innerPath = rectPath(42, 0, 16);    // loop through the inner town, inside the ring road (x/z = +-75)
   var mktPath  = rectPath(10, 35, 25);    // small loop around market square
   for (var i = 0; i < 16; i++){
     var p = person(shirts[i % shirts.length], pants[i % pants.length], skins[(i*3) % skins.length], 1);
-    if (i < 10) addWalker(p, ringPath, 2 + rnd()*2, rnd()*664, rnd()*6.28);
+    if (i < 10) addWalker(p, innerPath, 2 + rnd()*2, rnd()*336, rnd()*6.28);
     else        addWalker(p, mktPath,  2 + rnd()*1.5, rnd()*80,  rnd()*6.28);
+  }
+
+  // (1b) 8 market vendors: standing at the stalls (ring ~r12 around (35,25)), facing the fountain
+  var vendorSpots = [[24,16],[35,16],[46,16],[24,25],[46,25],[46,34],[35,34],[24,34]];
+  var crateCols = [0xe03d3d,0x7cb342,0xf4d428,0xf4a428,0x9a5fd0,0x4fc3d9,0xd97f3f,0x50b06a];
+  for (var v = 0; v < vendorSpots.length; v++){
+    var sx = vendorSpots[v][0], sz = vendorSpots[v][1];
+    var ox = sx - 35, oz = sz - 25, ol = Math.sqrt(ox*ox + oz*oz) || 1;
+    var vxx = sx + ox/ol * 2.6, vzz = sz + oz/ol * 2.6;   // a step behind each stall
+    var ven = person(shirts[(v*5+3) % shirts.length], pants[v % pants.length], skins[v % skins.length], 1);
+    ven.g.position.set(vxx, 0, vzz);
+    ven.g.rotation.y = Math.atan2(35 - vxx, 25 - vzz);    // face the central fountain
+    box(0.8, 0.55, 0.8, crateCols[v], vxx + 1.2, 0.28, vzz + 0.4, 0.35);  // produce crate beside them
   }
 
   // (2) dog trotting in a circle radius 12 around the market square
