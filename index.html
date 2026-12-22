@@ -32,7 +32,7 @@ window.addEventListener('error', function(e){ (window.__errs = window.__errs || 
 var T = THREE;
 var canvas = document.getElementById('c');
 var renderer = new T.WebGLRenderer({canvas: canvas, antialias: true});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -98,7 +98,7 @@ function grp(x,y,z){
 function noShadow(m){ m.userData.noShadow = true; return m; }
 
 // ===== delt layout (by + natur bruger det samme) =====
-var RIVER = [[150,120],[95,100],[45,70],[10,45],[-25,15],[-60,-5],[-100,-20],[-150,-35],[-210,-50],[-262,-58],[-284,-62]];
+var RIVER = [[-125,-153],[-112,-118],[-98,-86],[-88,-54],[-83,-26],[-75,-16],[-70,4],[-68,26],[-76,46],[-96,60],[-128,70],[-166,74],[-204,68],[-238,50],[-262,20],[-276,-16],[-280,-60]];
 var PEAKS = [
   [-170,-190,55,85,0x7d7a72],
   [-60,-200,45,70,0x8a7f6a],
@@ -108,6 +108,7 @@ var PEAKS = [
 ];
 var TUNNEL_HILL = [122, 0, 30, 55];   // bakke med tunnel, øst for byen
 var LAKE = [170, 125, 38];
+var SMALL_LAKE = [-125, -153, 13];       // ved vandfaldet — flodens kilde
 var FARM = [-160, 40];
 var TRACK_R = 130;                     // rund togbane
 
@@ -293,31 +294,20 @@ function buildTown(){
   // sti fra ringvejen til stationen (nord, z=80..138)
   noShadow(box(4, 0.08, 58, 0xcfc7b8, 0, 0.05, 109));
 
-  // ---------- (2) broer over floden ----------
-  // bro 1: ringvejen krydser floden ved (-79,-10.6) — dæk med ramper, rækværker og pæle
-  box(14, 0.5, 20, 0x9a958c, -79, 0.95, -10.6);
-  var ramp1 = box(14, 0.35, 11, 0x9a958c, -79, 0.6, 4.9); ramp1.rotation.x = 0.077;
-  var ramp2 = box(14, 0.35, 11, 0x9a958c, -79, 0.6, -26.1); ramp2.rotation.x = -0.077;
-  box(0.35, 0.9, 20, 0x7d7870, -85.8, 1.6, -10.6);
-  box(0.35, 0.9, 20, 0x7d7870, -72.2, 1.6, -10.6);
-  var bpx, bpz;
-  for(bpx=-1; bpx<=1; bpx+=2){ for(bpz=-1; bpz<=1; bpz+=2){
-    box(1.0, 1.3, 1.0, 0x6e6960, -79 + bpx*5, 0.4, -10.6 + bpz*8);
-  }}
-  // bro 2: rundbanen ved (-126.9,-28.1) — lavt dæk i skinnehøjde med rækværker
-  (function(){
-    var a = Math.atan2(-28.1, -126.9);
-    var tx = -Math.sin(a), tz = Math.cos(a);
-    var ry = Math.atan2(tx, tz);
-    var g = new T.Group(); g.position.set(-126.9, 0, -28.1); g.rotation.y = ry; S.add(g);
-    box(9, 0.5, 21, 0x9a958c, 0, -0.05, 0, 0, g);
-    box(0.35, 0.9, 21, 0x7d7870, -4.3, 0.9, 0, 0, g);
-    box(0.35, 0.9, 21, 0x7d7870, 4.3, 0.9, 0, 0, g);
-    box(1.1, 1.4, 1.1, 0x6e6960, -3.4, 0.2, -8, 0, g);
-    box(1.1, 1.4, 1.1, 0x6e6960, 3.4, 0.2, -8, 0, g);
-    box(1.1, 1.4, 1.1, 0x6e6960, -3.4, 0.2, 8, 0, g);
-    box(1.1, 1.4, 1.1, 0x6e6960, 3.4, 0.2, 8, 0, g);
-  })();
+  // ---------- (2) broer hvor ringvejen krydser floden ----------
+  function roadBridge(bx, bz){
+    box(16, 0.5, 20, 0x9a958c, bx, 0.95, bz);                                 // dæk
+    var ramp1 = box(16, 0.35, 11, 0x9a958c, bx, 0.6, bz + 15.5); ramp1.rotation.x = 0.077;
+    var ramp2 = box(16, 0.35, 11, 0x9a958c, bx, 0.6, bz - 15.5); ramp2.rotation.x = -0.077;
+    box(0.35, 0.9, 20, 0x7d7870, bx - 7.8, 1.6, bz);                          // rækværk
+    box(0.35, 0.9, 20, 0x7d7870, bx + 7.8, 1.6, bz);
+    var bpx, bpz;
+    for(bpx=-1; bpx<=1; bpx+=2){ for(bpz=-1; bpz<=1; bpz+=2){
+      box(1.0, 1.3, 1.0, 0x6e6960, bx + bpx*5.5, 0.4, bz + bpz*8);            // pæle
+    }}
+  }
+  roadBridge(-77, -22);   // vest: floden løber ind til byen
+  roadBridge(-77, 47);    // vest: floden løber ud mod vandfaldet
 
   // ---------- (3) bygninger: indre by (r<62) + ydre by (152<r<204) ----------
   var pastel = [0xf9c5d1, 0xfce8b2, 0xcde8b2, 0xb2d8f0, 0xd8c2f0, 0xf5d9b8, 0xa8d8c9, 0xf0b8a8];
@@ -358,6 +348,7 @@ function buildTown(){
     var a2 = rnd()*Math.PI*2, r2 = 152 + rnd()*52;
     x = Math.cos(a2)*r2; z = Math.sin(a2)*r2;
     if (distToRiver(x, z) < 16) continue;
+    if (Math.hypot(x-SMALL_LAKE[0], z-SMALL_LAKE[1]) < SMALL_LAKE[2]+12) continue;  // lille soe
     if (Math.hypot(x-TUNNEL_HILL[0], z-TUNNEL_HILL[1]) < 44) continue;   // tunnelbakken
     if (Math.hypot(x-LAKE[0], z-LAKE[1]) < 54) continue;                  // søen
     if (Math.abs(x-FARM[0]) < 46 && Math.abs(z-FARM[1]) < 42) continue;   // gården
@@ -462,9 +453,7 @@ function buildTown(){
     }
   });
 
-  // ---------- (8) rund togbane (cirkel r=130) ----------
-  var ball = noShadow(torus(TRACK_R, 3.4, 0x9a938a, 0, 0.1, 0));
-  ball.scale.y = 0.12;
+  // ---------- (8) rund togbane (cirkel r=130) — fladt lag, ingen ballastvold ----------
   var slpN = 116;
   for (var si=0; si<slpN; si++){
     var sa = si / slpN * Math.PI * 2;
@@ -478,11 +467,17 @@ function buildTown(){
   [[126.6, 29.5, portA], [126.6, -29.5, -portA]].forEach(function(pt){
     var pg = new T.Group();
     pg.position.set(pt[0], 0, pt[1]); pg.rotation.y = -(pt[2] + Math.PI/2); S.add(pg);
-    box(5.5, 7.5, 1.6, 0x14141a, 0, 3.75, 0, 0, pg);
-    box(1.3, 8.5, 2.2, 0x8f8a80, -3.4, 4.25, 0, 0, pg);
-    box(1.3, 8.5, 2.2, 0x8f8a80, 3.4, 4.25, 0, 0, pg);
-    box(8.6, 1.5, 2.2, 0x8f8a80, 0, 8.9, 0, 0, pg);
-    cone(2.2, 2.2, 0x6f6a61, 0, 10.4, 0, 6, pg);
+    box(5, 5, 1.4, 0x0d0d12, 0, 2.5, -0.4, 0, pg);                          // tunnelaabning
+    var ah = new T.Mesh(new T.CylinderGeometry(2.5, 2.5, 1.4, 14), mat(0x0d0d12));
+    ah.rotation.x = Math.PI/2; ah.position.set(0, 5, -0.4); pg.add(ah);      // buet top
+    var arch = new T.Mesh(new T.TorusGeometry(2.9, 0.55, 8, 18, Math.PI), mat(0x9a938a));
+    arch.position.set(0, 5, 0.5); pg.add(arch);                              // stenbaae
+    box(1.4, 5, 1.9, 0x9a938a, -3.2, 2.5, 0.3, 0, pg);                       // soejler
+    box(1.4, 5, 1.9, 0x9a938a, 3.2, 2.5, 0.3, 0, pg);
+    box(1.2, 1.3, 2.0, 0x8a837a, 0, 8.35, 0.4, 0, pg);                       // noeglesten
+    rock(1.3, 0x8a8578, -4.4, 0.6, 1.4, pg);                                 // sten ved foden
+    rock(1.0, 0x7d7870, 4.5, 0.5, 1.2, pg);
+    rock(1.1, 0x8a8578, 4.0, 0.5, -1.4, pg);
   });
 
   // ---------- (9) station ved (0,130) ----------
@@ -609,12 +604,19 @@ function buildNature(){
     return best;
   }
 
-  // ---------- (1) bjerge ----------
+  // ---------- (1) bjerge: topkarrer + sne der flugter med skraanten ----------
+  var SUBPEAKS = [[-208,-158,26,44],[-28,-172,22,38],[-248,-195,24,40],[14,-190,24,42],[-198,-32,22,36]];
   for (i = 0; i < PEAKS.length; i++){
     var p = PEAKS[i], r = p[2], h = p[3];
     cone(r, h, p[4], p[0], h/2, p[1], 10);
-    cone(r*0.42, h*0.32, 0xf5f8fa, p[0], h - h*0.32*0.45, p[1], 10);   // sneetop
-    rock(r*0.25, 0x6b665d, p[0]+r*0.7, 2, p[1]+r*0.5, null);            // klipper ved foden
+    var sp = SUBPEAKS[i];
+    cone(sp[2], sp[3], p[4], sp[0], sp[3]/2, sp[1], 9);                       // to_pk
+    cone(sp[2]*0.4, sp[3]*0.4, 0xf5f8fa, sp[0], sp[3]*0.86, sp[1], 8);        // sne paa to_pk
+    cone(r*0.36, h*0.36, 0xf5f8fa, p[0], h*0.84, p[1], 10);                   // sneetop (flufter)
+    cone(r*0.18, h*0.2, 0xe8eef2, p[0]+r*0.13, h*0.72, p[1]-r*0.09, 8);       // snevaere paa skraanten
+    rock(r*0.25, 0x6b665d, p[0]+r*0.7, 2, p[1]+r*0.5, null);                  // klipper i foden
+    rock(r*0.14, 0x75706a, p[0]-r*0.5, h*0.28, p[1]+r*0.4, null);
+    rock(r*0.10, 0x6b665d, p[0]+r*0.35, h*0.45, p[1]-r*0.45, null);
   }
 
   // ---------- (2) tunnelbakken (122,0) med portaler fra by-modulet ----------
@@ -641,7 +643,15 @@ function buildNature(){
     noShadow(box(8, 8, 2.6, 0xf2f9ff, pkx + dirx*steps[i][1], steps[i][0], pkz + dirz*steps[i][1], sheetRy));
   }
   var poolX = pkx + dirx*58, poolZ = pkz + dirz*58;
-  cyl(8, 10, 1.2, 0x3a76c4, poolX, 0.6, poolZ, 14);
+  // Lille soe ved vandfaldets fod med svaner — herfra starter floden
+  noShadow(cyl(15, 16.5, 0.7, 0x9b8a68, poolX, 0.12, poolZ, 22));        // sandkant
+  noShadow(cyl(13, 13, 0.55, 0x3a76c4, poolX, 0.42, poolZ, 24));         // vand
+  for (i = 0; i < 8; i++){
+    var ra2 = 0.4 + i*0.78;
+    cyl(0.2, 0.3, 2.8, 0x3e7d32, poolX+Math.cos(ra2)*14.6, 1.4, poolZ+Math.sin(ra2)*14.6, 5);
+  }
+  var rk2 = sph(1.7, 0x8a8f94, poolX+12.5, 0.8, poolZ+8, 7); rk2.scale.y = 0.7;
+  var rk3 = sph(1.3, 0x7d8288, poolX-12, 0.6, poolZ-9, 7); rk3.scale.y = 0.7;
   var fx = pkx + dirx*62, fz = pkz + dirz*62, fTop = 18;
   var drops = [];
   for (i = 0; i < 10; i++){
@@ -661,10 +671,7 @@ function buildNature(){
       mists[k].scale.set(s, s, s);
     }
   });
-  // bæk fra poolen
-  noShadow(box(3, 0.4, 22, 0x3a76c4, poolX+7, 0.25, poolZ+8, 0.85));
-  noShadow(box(2.6, 0.4, 18, 0x4180cc, poolX+15, 0.25, poolZ+15, 0.85));
-  noShadow(box(2.2, 0.4, 12, 0x3a76c4, poolX+21, 0.25, poolZ+20, 0.85));
+  // (bækkenettet er nedlagt — herfra løber nu hele floden)
 
   // ---------- (4) floden gennem byen: bank + vand + glimt ----------
   var waterMat = mat(0x3a76c4);
@@ -777,6 +784,7 @@ function buildNature(){
     var tr = Math.hypot(x, z);
     if (Math.abs(tr - TRACK_R) < 9) return true;                              // bane
     if (distToRiver(x, z) < 13) return true;                                  // flod
+    if (Math.hypot(x-SMALL_LAKE[0], z-SMALL_LAKE[1]) < SMALL_LAKE[2]+9) return true; // lille soe
     if (Math.hypot(x-LAKE[0], z-LAKE[1]) < LAKE[2]+10) return true;           // sø
     if (Math.hypot(x-FARM[0], z-FARM[1]) < 42) return true;                   // gård
     if (Math.hypot(x-TUNNEL_HILL[0], z-TUNNEL_HILL[1]) < TUNNEL_HILL[2]+8) return true;
@@ -1047,6 +1055,7 @@ function buildLife(){
     return {g:g, r:r, ph:ph, sp:sp};
   }
   var swans = [swan(14, 0, 0.18), swan(16, Math.PI, 0.15)];
+  var swans2 = [swan(5.5, 0.5, 0.30), swan(7.5, Math.PI + 0.5, 0.22)];      // ved den lille soe
 
   // 5 ducks paddling in a loose wandering group
   var duckCols = [0x8a6d3b,0xd4a017,0x7a5c2e,0xc99a2e,0x6d5427];
@@ -1061,8 +1070,13 @@ function buildLife(){
   addTick(function(t){
     for (var s = 0; s < swans.length; s++){
       var sw = swans[s], a = t*sw.sp + sw.ph;
-      sw.g.position.set(170 + sw.r*Math.cos(a), 0.4, 125 + sw.r*Math.sin(a));
+      sw.g.position.set(LAKE[0] + sw.r*Math.cos(a), 0.55, LAKE[1] + sw.r*Math.sin(a));
       sw.g.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
+    }
+    for (var s2 = 0; s2 < swans2.length; s2++){
+      var sw2 = swans2[s2], a2 = t*sw2.sp + sw2.ph;
+      sw2.g.position.set(SMALL_LAKE[0] + sw2.r*Math.cos(a2), 0.78, SMALL_LAKE[1] + sw2.r*Math.sin(a2));
+      sw2.g.rotation.y = Math.atan2(-Math.sin(a2), Math.cos(a2));
     }
     for (var d = 0; d < ducks.length; d++){
       var dk = ducks[d], da = t*0.12 + dk.ph;
