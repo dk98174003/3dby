@@ -1370,7 +1370,7 @@ function buildLife(){
   var pants  = [0x34495e,0x2c3e50,0x5d4037,0x37474f,0x1a237e];
   var bright = [0xff1744,0x00e5ff,0xffea00];
 
-  // person factory: torso + head + 2 legs with hip-pivot groups
+  // person factory: torso + head + 2 legs + 2 arme med skulder-pivot-grupper
   function person(shirt, pant, skin, scale){
     var g = new T.Group();
     box(0.7,1.0,0.42, shirt, 0,1.35,0, 0, g);
@@ -1379,9 +1379,13 @@ function buildLife(){
     box(0.24,0.9,0.24, pant, 0,-0.45,0, 0, l1);
     var l2 = new T.Group(); l2.position.set(0.17,0.9,0); g.add(l2);
     box(0.24,0.9,0.24, pant, 0,-0.45,0, 0, l2);
+    var a1 = new T.Group(); a1.position.set(-0.46,1.78,0); g.add(a1);
+    box(0.2,0.95,0.2, skin, 0,-0.45,0, 0, a1);                        // arm i hudfarve, så den skiller sig ud
+    var a2 = new T.Group(); a2.position.set(0.46,1.78,0); g.add(a2);
+    box(0.2,0.95,0.2, skin, 0,-0.45,0, 0, a2);
     g.scale.setScalar(scale || 1);
     S.add(g);
-    return {g:g, l1:l1, l2:l2};
+    return {g:g, l1:l1, l2:l2, a1:a1, a2:a2};
   }
 
   // distance -> (pos, dir) along a square rectangular loop (half-size a, center cx,cz)
@@ -1406,6 +1410,8 @@ function buildLife(){
       var sw = Math.sin(t*8+ph) * 0.5;
       p.l1.rotation.x = sw;
       p.l2.rotation.x = -sw;
+      p.a1.rotation.x = -sw;                       // arme svinger modsat benene
+      p.a2.rotation.x = sw;
     });
   }
 
@@ -1492,7 +1498,7 @@ function buildLife(){
     box(0.2,0.7,0.2, 0xe8e4da,  0.6,0.35,-0.32, 0, g);
     var hg = new T.Group(); hg.position.set(0,1.5,0.55); g.add(hg);
     box(0.45,0.45,0.55, 0xf4f1ea, 0,0,0.25, 0, hg);                    // head
-    cows.push({hg:hg, ph:ph});
+    cows.push({hg:hg, ph:ph, g:g, bx:x, bz:z});
   }
   cow(-145, 50, 2.1, 0.0);
   cow(-152, 42, 0.6, 2.1);
@@ -1512,10 +1518,24 @@ function buildLife(){
     box(0.3,0.34,0.62, 0x6b3f1f, 0,0.95,0.22, 0, ng);                  // head
     var tg = new T.Group(); tg.position.set(0,1.75,-0.95); g.add(tg);
     box(0.09,0.8,0.09, 0x4e2f15, 0,-0.4,0, 0, tg);                     // thin tail
-    horses.push({ng:ng, tg:tg, mode:mode, ph:ph});
+    horses.push({ng:ng, tg:tg, mode:mode, ph:ph, g:g, bx:x, bz:z});
   }
   horse(-138, 30, 1.2, 0, 0.7);   // swishes tail
   horse(-176, 56, 3.5, 1, 2.9);   // lifts head occasionally
+  // køer og heste går rundt i hegnet (base + Lissajous, max r=5 så de bliver inde)
+  addTick(function(t){
+    var w;
+    for (w = 0; w < cows.length; w++){
+      cows[w].g.position.x = cows[w].bx + Math.sin(t*0.25 + cows[w].ph)*4;
+      cows[w].g.position.z = cows[w].bz + Math.cos(t*0.2 + cows[w].ph)*4;
+      cows[w].g.rotation.y = Math.atan2(Math.cos(t*0.25 + cows[w].ph), -Math.sin(t*0.2 + cows[w].ph));
+    }
+    for (w = 0; w < horses.length; w++){
+      horses[w].g.position.x = horses[w].bx + Math.sin(t*0.22 + horses[w].ph)*5;
+      horses[w].g.position.z = horses[w].bz + Math.cos(t*0.18 + horses[w].ph)*5;
+      horses[w].g.rotation.y = Math.atan2(Math.cos(t*0.22 + horses[w].ph), -Math.sin(t*0.18 + horses[w].ph));
+    }
+  });
   addTick(function(t){
     for (var c = 0; c < cows.length; c++)
       cows[c].hg.rotation.x = 0.3 + Math.sin(t*1.2 + cows[c].ph) * 0.45; // graze
