@@ -625,6 +625,29 @@ function buildTown(){
       puffs[k].material.opacity = 0.75 * (1 - ph);
     }
   });
+
+  // ---------- (11) stationsparkering + bussholt ved perronen ----------
+  // asfalt-parkeringsplads (~14x8) umiddelbart øst for perronen
+  noShadow(box(14, 0.12, 8, 0x4a4a50, 16, 0.06, 119));
+  // 3 simple low-poly-biler i en række (chassis-boks + kabine-boks)
+  var bilFarver = [0xc94f4f, 0x4f7fc9, 0xd9a441];
+  var bi;
+  for (bi = 0; bi < 3; bi++){
+    var bilx = 10.4 + bi * 3.3, bilz = 118.5;
+    noShadow(box(2.7, 0.65, 1.45, bilFarver[bi], bilx, 0.45, bilz));        // chassis
+    noShadow(box(1.35, 0.5, 1.25, bilFarver[bi], bilx - 0.25, 1.0, bilz));  // kabine
+  }
+  // bænk ved indkørslen (to ben + sæde + ryglæn) — bussholtsbænk
+  noShadow(box(0.16, 0.5, 0.55, 0x5a4632, 4.7, 0.25, 116.6));               // ben vest
+  noShadow(box(0.16, 0.5, 0.55, 0x5a4632, 6.3, 0.25, 116.6));               // ben øst
+  noShadow(box(2.0, 0.1, 0.6, 0x9a6b3f, 5.5, 0.55, 116.6));                 // sæde
+  noShadow(box(2.0, 0.55, 0.1, 0x9a6b3f, 5.5, 0.95, 116.3));                // ryglæn (mod syd)
+  // gadelygte ved indkørslen til pladsen (stang + arm + lampehoved)
+  noShadow(cyl(0.12, 0.16, 4.2, 0x3a3f44, 8.2, 2.1, 117.1, 6));             // stang
+  noShadow(box(0.9, 0.12, 0.12, 0x3a3f44, 8.65, 4.05, 117.1));              // arm østpå
+  noShadow(box(0.5, 0.25, 0.5, 0xf5e6b8, 9.1, 3.85, 117.1));                // lampehoved
+  // kort grå sti fra pladsen og ud til den hvide stationsti (x=0)
+  noShadow(box(7.5, 0.08, 2.5, 0x9a9a92, 5.5, 0.05, 119));
 }
 ;
 function buildNature(){
@@ -1248,6 +1271,27 @@ function buildNature(){
     røg.scale.set(s, s, s);
     røg.position.y = 3.8 + 0.15*Math.sin(t*0.9);
   });
+
+  // ---------- (15) robrygge + robåd ved den store sø (sydbreden ved z≈87) ----------
+  // a) trækaj: 9 smalle brune planker der strækker sig ~12 enheder nordpå over vandet
+  for (i = 0; i < 9; i++){
+    noShadow(box(1.6, 0.18, 1.4, 0x8a5a33, 170, 0.5, 86 + i*1.5));
+  }
+  // b) to mørkebrune stolper i vandet ved enden af kajen
+  cyl(0.16, 0.20, 2.2, 0x5f3d22, 169.2, 0.6, 97.6, 6);
+  cyl(0.16, 0.20, 2.2, 0x5f3d22, 170.8, 0.6, 97.6, 6);
+  // c) simpel robåd fortøjet ved siden af ved (173,97): fladt skrog, indvendig bund og 2 bænke
+  noShadow(box(1.5, 0.12, 3.4, 0x7a4a2a, 173, 0.25, 97));          // indvendig bund
+  noShadow(box(0.14, 0.5, 3.4, 0x7a4a2a, 172.32, 0.45, 97));       // venstre side
+  noShadow(box(0.14, 0.5, 3.4, 0x7a4a2a, 173.68, 0.45, 97));       // højre side
+  noShadow(box(1.5, 0.5, 0.14, 0x7a4a2a, 173, 0.45, 95.37));       // agter
+  noShadow(box(1.5, 0.5, 0.14, 0x7a4a2a, 173, 0.45, 98.63));       // stævn
+  noShadow(box(1.2, 0.1, 0.34, 0x8a5a33, 173, 0.55, 96.2));        // bænk for
+  noShadow(box(1.2, 0.1, 0.34, 0x8a5a33, 173, 0.55, 97.8));        // bagest
+  // d) 2-3 grønne rør/allerer ved bredden hvor kajen starter
+  cyl(0.05, 0.07, 1.6, 0x3e7d32, 168.7, 0.75, 85.8, 5);
+  cyl(0.05, 0.07, 1.4, 0x4c8f3a, 168.4, 0.65, 86.6, 5);
+  cyl(0.05, 0.07, 1.7, 0x3e7d32, 171.4, 0.8, 86.2, 5);
 }
 ;
 function buildLife(){
