@@ -50,13 +50,13 @@ var scene = new T.Scene();
   scene.background = new T.CanvasTexture(cv);
 })();
 scene.fog = new T.Fog(0xd2e7f7, 420, 1050);
-var camera = new T.PerspectiveCamera(55, window.innerWidth/window.innerHeight, 0.5, 2500);
+var camera = new T.PerspectiveCamera(55, window.innerWidth/window.innerHeight, 0.25, 2500);
 
 scene.add(new T.HemisphereLight(0xeaf4ff, 0x6a8f5f, 0.85));
 var sun = new T.DirectionalLight(0xfff3d6, 1.05);
 sun.position.set(220, 320, 160);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(4096, 4096);
 sun.shadow.camera.left = -330; sun.shadow.camera.right = 330;
 sun.shadow.camera.top = 330; sun.shadow.camera.bottom = -330;
 sun.shadow.camera.near = 50; sun.shadow.camera.far = 900;
@@ -969,13 +969,17 @@ function buildNature(){
 
   // ---------- (11) løvtrær: tynde stubbe + runde kroner blandet blandt fyrrene ----------
   var LEAF_COLS = [0x4a8f3c, 0x5aa64a, 0x3e7d32, 0x6fb85a];
+  var canopies = [];   // krone-registratur {x,y,z,r} — blade drysses på i sektion (16)
   function broadleaf(x, z, s){
     cyl(0.4*s, 0.55*s, 3.4*s, 0x6d4c2f, x, 1.7*s, z, 6);
     var c1 = LEAF_COLS[Math.floor(rnd()*LEAF_COLS.length)];
     sph(2.3*s, c1, x, 4.5*s, z, 8);
+    canopies.push({x: x, y: 4.5*s, z: z, r: 2.3*s});
     if (rnd() < 0.65){
       var c2 = LEAF_COLS[Math.floor(rnd()*LEAF_COLS.length)];
-      sph(1.5*s, c2, x + (rnd()-0.5)*1.6*s, 5.7*s, z + (rnd()-0.5)*1.6*s, 7);
+      var c2x = x + (rnd()-0.5)*1.6*s, c2z = z + (rnd()-0.5)*1.6*s;
+      sph(1.5*s, c2, c2x, 5.7*s, c2z, 7);
+      canopies.push({x: c2x, y: 5.7*s, z: c2z, r: 1.5*s});
     }
   }
   var leafTrees = [];
@@ -994,6 +998,7 @@ function buildNature(){
     cyl(0.3*s, 0.42*s, 4.2*s, 0xd8d2c4, x, 2.1*s, z, 6);                 // tynd, bleg stamme
     var b1 = sph(1.7*s, 0x8fbf6f, x, 4.8*s, z, 7);                       // lys krone
     b1.scale.y = 1.15;
+    canopies.push({x: x, y: 4.8*s, z: z, r: 1.7*s});
     if (rnd() < 0.6){
       sph(1.1*s, 0xa8d183, x + (rnd()-0.5)*1.4*s, 5.8*s, z + (rnd()-0.5)*1.4*s, 6);
     }
@@ -1002,12 +1007,16 @@ function buildNature(){
     var r = 1 + rnd()*0.6;                                               // lav, rund busk uden stamme
     var b = sph(r, 0x3e7d32, x, r*0.62, z, 7);
     b.scale.y = 0.7;
+    canopies.push({x: x, y: r*0.62, z: z, r: r});
   }
   function poplar(x, z, s){
     cyl(0.32*s, 0.45*s, 2.2*s, 0x6b4a2f, x, 1.1*s, z, 6);
     cone(1.5*s, 4.5*s, 0x2f6b33, x, 4.2*s, z, 7);                        // tre stablede, skrumpele kegler
     cone(1.1*s, 3.6*s, 0x2f6b33, x, 6.6*s, z, 7);
     cone(0.7*s, 2.8*s, 0x2f6b33, x, 8.6*s, z, 7);
+    canopies.push({x: x, y: 4.2*s, z: z, r: 1.5*s});
+    canopies.push({x: x, y: 6.6*s, z: z, r: 1.1*s});
+    canopies.push({x: x, y: 8.6*s, z: z, r: 0.7*s});
   }
   var newSpots = 0; tries = 0;
   while (newSpots < 14 && tries < 700){                                  // 14 nye blandet blandt de gamle
@@ -1145,6 +1154,7 @@ function buildNature(){
         var oakR = 2.2 + rnd()*1.6;
         var oakM = sph(oakR, 0x3e7d32, ftx + (rnd()-0.5)*1.2, ftrunk + oakR*0.55 + j*0.4, ftz + (rnd()-0.5)*1.2, 7);
         oakM.scale.y = 0.85;                                     // trykket krone = bred og rund
+        canopies.push({x: oakM.position.x, y: oakM.position.y, z: oakM.position.z, r: oakR});
       }
     } else {
       // bøg: 1-2 højere, ægformede kroner
@@ -1154,6 +1164,7 @@ function buildNature(){
         var beechR = 1.4 + rnd()*0.9;
         var beechM = sph(beechR, beechCol, ftx + (rnd()-0.5)*0.8, ftrunk + beechR*1.0 + j*0.8, ftz + (rnd()-0.5)*0.8, 7);
         beechM.scale.y = 1.2;                                    // aflang, opret krone
+        canopies.push({x: beechM.position.x, y: beechM.position.y, z: beechM.position.z, r: beechR});
       }
     }
     forestCount++;
@@ -1175,6 +1186,7 @@ function buildNature(){
         var rtOakR = 2.2 + rnd()*1.6;
         var rtOakM = sph(rtOakR, 0x3e7d32, rtx + (rnd()-0.5)*1.2, rttrunk + rtOakR*0.55 + j*0.4, rtz + (rnd()-0.5)*1.2, 7);
         rtOakM.scale.y = 0.85;
+        canopies.push({x: rtOakM.position.x, y: rtOakM.position.y, z: rtOakM.position.z, r: rtOakR});
       }
     } else {
       var rtBeechCol = rnd() < 0.5 ? 0x6fb85a : 0x5aa64a;          // bøg: aflange kroner
@@ -1183,6 +1195,7 @@ function buildNature(){
         var rtBeechR = 1.4 + rnd()*0.9;
         var rtBeechM = sph(rtBeechR, rtBeechCol, rtx + (rnd()-0.5)*0.8, rttrunk + rtBeechR*1.0 + j*0.8, rtz + (rnd()-0.5)*0.8, 7);
         rtBeechM.scale.y = 1.2;
+        canopies.push({x: rtBeechM.position.x, y: rtBeechM.position.y, z: rtBeechM.position.z, r: rtBeechR});
       }
     }
     ringCount++;
@@ -1358,6 +1371,116 @@ function buildNature(){
   cyl(0.05, 0.07, 1.6, 0x3e7d32, 168.7, 0.75, 85.8, 5);
   cyl(0.05, 0.07, 1.4, 0x4c8f3a, 168.4, 0.65, 86.6, 5);
   cyl(0.05, 0.07, 1.7, 0x3e7d32, 171.4, 0.8, 86.2, 5);
+
+  // ---------- (16) højopløsningsdetaljer: græsse, vilde blomster, blade og stener ----------
+  // Én InstancedMesh pr. detaljetype — hele græsmåtten, blomsterengene og alle træers blade
+  // udgør tilsammen kun 5 draw calls, så detaljen kan zoomes i uden at billedet falder sammen
+  var _im4 = new T.Matrix4(), _iq4 = new T.Quaternion(), _ie4 = new T.Euler();
+  var _iv4 = new T.Vector3(), _is4 = new T.Vector3(), _ic4 = new T.Color();
+  function buildInstances(geo, material, items){
+    var im = new T.InstancedMesh(geo, material, items.length);
+    im.castShadow = false; im.receiveShadow = true;
+    for (var ii = 0; ii < items.length; ii++){
+      var it = items[ii];
+      _ie4.set(it.rx || 0, it.ry || 0, it.rz || 0);
+      _iq4.setFromEuler(_ie4);
+      _iv4.set(it.x, it.y, it.z);
+      var s = it.s || 1;
+      _is4.set(s, it.sy || s, s);
+      _im4.compose(_iv4, _iq4, _is4);
+      im.setMatrixAt(ii, _im4);
+      if (it.c !== undefined) im.setColorAt(ii, _ic4.setHex(it.c));
+    }
+    im.instanceMatrix.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    S.add(im);
+    return im;
+  }
+  // fælles pladskriterie: blocked() fravælger veje, vand, huse, torv m.m. — herudover holdes
+  // torvepaven og den belagte gå-loop fri, så græs og blomster ikke står på brosten
+  function detailSpot(x, z){
+    if (blocked(x, z)) return false;
+    if (Math.hypot(x-35, z-25) < 18) return false;                             // torvepave
+    var exL = Math.abs(Math.abs(x+14)-30), ezL = Math.abs(Math.abs(z-8)-30);
+    if ((exL < 4 && Math.abs(z-8) < 42) || (ezL < 4 && Math.abs(x+14) < 42)) return false;  // gå-loop
+    return true;
+  }
+  // a) græsse: 18000 små grøntøer i fem nuancer — 40% biaset ind til byen, hvor der zoomes i
+  var GRASS_COLS = [0x4a8f3c, 0x5aa64a, 0x3e7d32, 0x6fb85a, 0x82c862];
+  var grassItems = [];
+  for (i = 0; i < 140000 && grassItems.length < 18000; i++){
+    var gx2, gz2;
+    if (i % 5 < 2){ gx2 = -95 + rnd()*190; gz2 = -95 + rnd()*190; }
+    else { gx2 = -255 + rnd()*510; gz2 = -255 + rnd()*510; }
+    if (!detailSpot(gx2, gz2)) continue;
+    grassItems.push({x: gx2, y: 0, z: gz2, ry: rnd()*3.14, s: 0.7 + rnd()*0.8, sy: 0.7 + rnd()*0.9, c: GRASS_COLS[Math.floor(rnd()*GRASS_COLS.length)]});
+  }
+  var grassGeo = new T.ConeGeometry(0.09, 0.42, 4);
+  grassGeo.translate(0, 0.21, 0);
+  buildInstances(grassGeo, new T.MeshLambertMaterial({color: 0xffffff}), grassItems);
+  // b) vilde blomster: 3500 planter med stilk og hoved i otte farver — samme by-bias som græsset
+  var WILD_COLS = [0xd94b4b, 0xf2c14e, 0xf5f5f0, 0xc96bc9, 0xe8823a, 0xb06bd6, 0xff7fa1, 0xffe066];
+  var fpos = [];
+  for (i = 0; i < 60000 && fpos.length < 3500; i++){
+    var fx2, fz2;
+    if (i % 5 < 2){ fx2 = -95 + rnd()*190; fz2 = -95 + rnd()*190; }
+    else { fx2 = -255 + rnd()*510; fz2 = -255 + rnd()*510; }
+    if (!detailSpot(fx2, fz2)) continue;
+    fpos.push({x: fx2, z: fz2, s: 0.7 + rnd()*0.7, c: WILD_COLS[Math.floor(rnd()*WILD_COLS.length)]});
+  }
+  var stemItems = [], headItems = [];
+  for (i = 0; i < fpos.length; i++){
+    stemItems.push({x: fpos[i].x, y: 0, z: fpos[i].z, s: fpos[i].s});
+    headItems.push({x: fpos[i].x, y: 0, z: fpos[i].z, s: fpos[i].s, c: fpos[i].c});
+  }
+  var stemGeo = new T.CylinderGeometry(0.02, 0.03, 0.34, 4);
+  stemGeo.translate(0, 0.17, 0);
+  buildInstances(stemGeo, mat(0x3e7d32), stemItems);
+  var headGeo = new T.IcosahedronGeometry(0.09, 0);
+  headGeo.translate(0, 0.38, 0);
+  buildInstances(headGeo, new T.MeshLambertMaterial({color: 0xffffff}), headItems);
+  // c) blade: lyse, lidt større blade på hver krone — 10-16 pr. krone, så kronerne ikke
+  //     fremstår som glatte kugler når der zoomes ind
+  var leafGeo = new T.TetrahedronGeometry(0.3, 0);
+  var LEAF_BRIGHT = [0x8fd06a, 0xa8e07a, 0x6fb85a, 0x9ad86e, 0x5aa64a];
+  var leafItems = [];
+  for (i = 0; i < canopies.length; i++){
+    var cn = canopies[i];
+    var nl = 10 + Math.floor(rnd()*7);
+    for (var li = 0; li < nl; li++){
+      var la = rnd()*Math.PI*2, lp = Math.acos(2*rnd()-1), lr = cn.r * (0.95 + rnd()*0.2);
+      leafItems.push({
+        x: cn.x + Math.sin(lp)*Math.cos(la)*lr,
+        y: cn.y + Math.cos(lp)*lr*0.85,
+        z: cn.z + Math.sin(lp)*Math.sin(la)*lr,
+        rx: rnd()*3.14, ry: rnd()*3.14, rz: rnd()*3.14,
+        s: 0.8 + rnd()*0.6,
+        c: LEAF_BRIGHT[Math.floor(rnd()*LEAF_BRIGHT.length)]
+      });
+    }
+  }
+  buildInstances(leafGeo, new T.MeshLambertMaterial({color: 0xffffff}), leafItems);
+  // d) stener langs skovstien op bag slottet
+  var pebGeo = new T.DodecahedronGeometry(0.11, 0);
+  var PEB_COLS = [0x9a9a92, 0x8a8a82, 0xa8a89e];
+  var pebItems = [];
+  for (i = 0; i < PATH_PTS.length - 1; i++){
+    var pax2 = PATH_PTS[i][0], paz2 = PATH_PTS[i][1];
+    var pbx = PATH_PTS[i+1][0], pbz = PATH_PTS[i+1][1];
+    var plen = Math.hypot(pbx-pax2, pbz-paz2), pnx = -(pbz-paz2)/plen, pnz = (pbx-pax2)/plen;
+    for (var pj = 0; pj < plen; pj += 1.6){
+      var side = rnd() < 0.5 ? 1 : -1, off = 1.5 + rnd()*0.5;
+      pebItems.push({x: pax2 + (pbx-pax2)*pj/plen + pnx*off*side, y: 0.05, z: paz2 + (pbz-paz2)*pj/plen + pnz*off*side, ry: rnd()*3.14, s: 0.6 + rnd()*0.8, c: PEB_COLS[Math.floor(rnd()*PEB_COLS.length)]});
+    }
+  }
+  buildInstances(pebGeo, new T.MeshLambertMaterial({color: 0xffffff}), pebItems);
+  // e) fire bænke langs den indre gå-loop, mellem træerne
+  var benchSpots = [[-47.5, 8, Math.PI/2], [19.5, 8, -Math.PI/2], [-14, -25.5, 0], [-14, 41.5, Math.PI]];
+  for (i = 0; i < benchSpots.length; i++){
+    var bsx = benchSpots[i][0], bsz = benchSpots[i][1], bry = benchSpots[i][2];
+    noShadow(box(2.2, 0.16, 0.7, 0x9a6b3f, bsx, 0.5, bsz, bry));
+    noShadow(box(2.2, 0.55, 0.14, 0x9a6b3f, bsx - Math.sin(bry)*0.35, 0.85, bsz - Math.cos(bry)*0.35, bry));
+  }
 }
 ;
 function buildLife(){
