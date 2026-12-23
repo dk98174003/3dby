@@ -334,15 +334,26 @@ function buildTown(){
       box(w*0.35, 1.4, d*0.35, 0x8d7b6d, x, h+1.3, z);
     }
     var floors = Math.max(2, Math.floor(h/6));
-    var fz = z + d/2 + 0.15;
+    var fz = z + d/2 + 0.15, bzd = z - d/2 - 0.15;
+    var nWin = Math.max(2, Math.floor(w/3.2));
+    var nWinD = Math.max(2, Math.floor(d/3.2));
     for (var f=0; f<floors; f++){
       var wy = 2.2 + f * ((h-3) / floors);
-      var nWin = Math.max(2, Math.floor(w/3.2));
       for (var wi=0; wi<nWin; wi++){
-        box(1.25, 1.35, 0.25, 0x25314a, x + (wi-(nWin-1)/2)*(w/nWin), wy, fz);
+        var wxo = x + (wi-(nWin-1)/2)*(w/nWin);
+        box(1.25, 1.35, 0.25, 0x25314a, wxo, wy, fz);                          // forside
+        if (!(f===0 && wi===(nWin-1)/2))                                        // plads til døren på bagsiden
+          box(1.25, 1.35, 0.25, 0x25314a, wxo, wy, bzd);                       // bagside
+      }
+      for (var wj=0; wj<nWinD; wj++){
+        var wzo = z + (wj-(nWinD-1)/2)*(d/nWinD);
+        box(0.25, 1.35, 1.25, 0x25314a, x + w/2 + 0.15, wy, wzo);              // højre side
+        box(0.25, 1.35, 1.25, 0x25314a, x - w/2 - 0.15, wy, wzo);              // venstre side
       }
     }
     box(1.7, 2.7, 0.25, 0x4a3527, x, 1.35, z - d/2 - 0.12);
+    if (!window.__BUILD_SPOTS) window.__BUILD_SPOTS = [];
+    window.__BUILD_SPOTS.push({x: x, z: z, r: Math.max(w,d)/2 + 1});          // til blocked() så træer ikke står i huse
   }
   var placedIn = 0; tries = 0;
   while (placedIn < 15 && tries < 900){
@@ -351,7 +362,9 @@ function buildTown(){
     if (Math.hypot(x, z) > 62) continue;
     if (Math.hypot(x+45, z+45) < 22) continue;                 // kirke
     if (Math.hypot(x-35, z-25) < 27) continue;                 // marked
-    if (distToRiver(x, z) < 14) continue;                      // flod
+    if (distToRiver(x, z) < 14) continue;                      // floden
+    var exL = Math.abs(Math.abs(x+14)-30), ezL = Math.abs(Math.abs(z-8)-30);
+    if ((exL < 9 && Math.abs(z-8) < 39) || (ezL < 9 && Math.abs(x+14) < 39)) continue;  // gå-loop i centrum
     building(x, z, 8+rnd()*3, 8+rnd()*3, 10+rnd()*14, rnd()>0.45, pastel[placedIn % pastel.length]);
     placedIn++;
   }
@@ -810,6 +823,10 @@ function buildNature(){
   lake.rotation.x = -Math.PI/2;
   lake.position.set(LAKE[0], 0.15, LAKE[1]);
   noShadow(lake); S.add(lake);
+  var beach = noShadow(new T.Mesh(new T.RingGeometry(37.5, 42, 48), mat(0xd9c98e)));   // sandstrand ring om søen
+  beach.rotation.x = -Math.PI/2;
+  beach.position.set(LAKE[0], 0.1, LAKE[1]);
+  S.add(beach);
   var ring = noShadow(new T.Mesh(new T.RingGeometry(29, 32, 48), mat(0x8fc0ea)));
   ring.rotation.x = -Math.PI/2;
   ring.position.set(LAKE[0], 0.22, LAKE[1]);
@@ -862,6 +879,10 @@ function buildNature(){
     if (Math.hypot(x-190, z+40) < 34) return true;                            // slottomt
     if (z > -50 && z < -30 && x > 78 && x < 182) return true;                 // vej til slottet
     if (x > 40 && x < 155 && z > 130 && z < 205) return true;                 // landbrugsområdet ved den store sø
+    var bsp = window.__BUILD_SPOTS || [];                                      // husfodaftryk — ingen træer inde i huse
+    for (var bi3 = 0; bi3 < bsp.length; bi3++){
+      if (Math.hypot(x - bsp[bi3].x, z - bsp[bi3].z) < bsp[bi3].r + 2) return true;
+    }
     return false;
   }
   for (i = 0; i < 100; i++){
@@ -1043,6 +1064,15 @@ function buildNature(){
   // ---------- (13) slottet (190,-40): donjon, tårne, voldmur, port og plads ----------
   noShadow(cyl(24, 24, 0.15, 0xb8ae9e, 190, 0.08, -40, 20));   // stenplads under alt
   box(14, 18, 14, 0xcfc6b8, 190, 9, -40);                        // donjon
+  var kfy, kfo;
+  for (kfy = 6.5; kfy <= 12; kfy += 5.5){                        // vinduer på alle fire sider af donjonen
+    for (kfo = -3.2; kfo <= 3.2; kfo += 6.4){
+      box(1.1, 1.5, 0.3, 0x25314a, 190 + kfo, kfy, -40 + 7.1);   // syd
+      box(1.1, 1.5, 0.3, 0x25314a, 190 + kfo, kfy, -40 - 7.1);   // nord
+      box(0.3, 1.5, 1.1, 0x25314a, 190 + 7.1, kfy, -40 + kfo);   // øst
+      box(0.3, 1.5, 1.1, 0x25314a, 190 - 7.1, kfy, -40 + kfo);   // vest
+    }
+  }
   var roofM = cone(10, 7, 0x8a3b32, 190, 21.5, -40, 4);          // kegleformet tag
   roofM.rotation.y = Math.PI / 4;
   var towerOff = [[-11,-11],[11,-11],[-11,11],[11,11]];
@@ -1055,7 +1085,13 @@ function buildNature(){
   box(30, 8, 1.6, 0xb8ae9e, 190, 4, -40 + 15);
   box(1.6, 8, 30, 0xb8ae9e, 190 - 15, 4, -40);
   box(1.6, 8, 30, 0xb8ae9e, 190 + 15, 4, -40);
-  box(4, 6, 2, 0xa89f8e, 190, 3, -40 + 15);                      // port mod syd (+z, mod byen)
+  // porthus mod syd (+z, mod byen): mørk åbning, træluge, stenramme og vagttårne
+  box(4.4, 5.4, 2.6, 0x171310, 190, 2.7, -40 + 15);               // mørk gateåbning
+  box(3.6, 4.6, 0.4, 0x5a4028, 190, 2.3, -40 + 16.2);             // træluge mod bysiden
+  box(1.4, 7, 3, 0x9a9184, 190 - 3.2, 3.5, -40 + 15);             // venstre rammetårn
+  box(1.4, 7, 3, 0x9a9184, 190 + 3.2, 3.5, -40 + 15);             // højre rammetårn
+  cone(1.2, 2, 0x8a3b32, 190 - 3.2, 8, -40 + 15, 4);              // tårntag venstre
+  cone(1.2, 2, 0x8a3b32, 190 + 3.2, 8, -40 + 15, 4);              // tårntag højre
   function flag(x, y, z){                                        // stage + rødt flag
     cyl(0.12, 0.12, 3, 0x8f8a80, x, y + 1.5, z, 5);
     box(1.3, 0.8, 0.08, 0xd8342c, x + 0.7, y + 2.6, z);
@@ -1255,6 +1291,36 @@ function buildNature(){
   var tag2 = box(12.8, 0.4, 6.0, 0x4a3226, 125, 8.2, 138); tag2.rotation.x = -0.55;
   noShadow(box(3, 4, 0.3, 0xf2ede2, 125, 2, 144.1));             // hvid dør på sydsiden
   noShadow(box(1.4, 1.4, 0.3, 0x9fc8e8, 129.5, 4.6, 144.1));     // lille vindue
+  // heste der græsgår mellem søen og laden — bevæger sig
+  function hest(hex, hx, hz){
+    var g = grp(hx, 0, hz);
+    box(2.1, 1.1, 0.85, hex, 0, 1.45, 0, 0, g);                   // krop
+    box(0.5, 1.1, 0.5, hex, 1.0, 2.2, 0, 0, g);                   // hals
+    box(0.8, 0.55, 0.48, hex, 1.3, 2.75, 0, 0, g);                // hoved
+    box(0.22, 0.55, 0.22, 0x241a10, 0.78, 2.6, 0, 0, g);          // manke
+    box(0.28, 0.75, 0.28, 0x241a10, -1.05, 1.6, 0, 0, g);         // hale
+    var hl1, hl2;
+    for (hl1 = -1; hl1 <= 1; hl1 += 2){
+      for (hl2 = -1; hl2 <= 1; hl2 += 2){
+        box(0.26, 1.5, 0.26, hex, hl1*0.72, 0.75, hl2*0.3, 0, g); // ben
+      }
+    }
+    return g;
+  }
+  var heste = [];
+  var hestKol = [0x7a5230, 0x2f2f2f, 0xa97c50];
+  var hestPos = [[112,131],[119,128],[126,132]];
+  for (i = 0; i < 3; i++){
+    heste.push({g: hest(hestKol[i], hestPos[i][0], hestPos[i][1]), bx: hestPos[i][0], bz: hestPos[i][1], ph: rnd()*6.28, sp: 0.2 + rnd()*0.15, r: 2 + rnd()*1.5});
+  }
+  addTick(function(t){
+    for (var hi = 0; hi < heste.length; hi++){
+      var hh = heste[hi];
+      hh.g.position.x = hh.bx + Math.sin(t*hh.sp + hh.ph)*hh.r;
+      hh.g.position.z = hh.bz + Math.cos(t*hh.sp*0.8 + hh.ph)*hh.r;
+      hh.g.rotation.y = Math.atan2(Math.cos(t*hh.sp + hh.ph), -Math.sin(t*hh.sp*0.8 + hh.ph));
+    }
+  });
   // traktoren ved (137,147) med fronten (+z) vendt mod laden
   var trk = grp(137, 0, 147);
   trk.rotation.y = Math.atan2(125 - 137, 140 - 147);
