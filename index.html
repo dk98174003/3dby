@@ -745,19 +745,113 @@ function buildNature(){
     return best;
   }
 
-  // ---------- (1) bjerge: topkarrer + sne der flugter med skraanten ----------
-  var SUBPEAKS = [[-208,-158,26,44],[-28,-172,22,38],[-248,-195,24,40],[14,-190,24,42],[-198,-32,22,36]];
+  // ---------- (1) bjerge: støj-baseret højdefelt — tinder, ramper og sne ----------
+  // Værdi-støj + fbm/ridged-støj giver naturlige silhuetter i stedet for kegler
+  function nhash(ix, iz){
+    var n = Math.sin(ix*127.1 + iz*311.7) * 43758.5453;
+    return n - Math.floor(n);
+  }
+  function vnoise(x, z){
+    var ix = Math.floor(x), iz = Math.floor(z);
+    var fx = x - ix, fz = z - iz;
+    var ux = fx*fx*(3-2*fx), uz = fz*fz*(3-2*fz);
+    var a = nhash(ix,iz), b = nhash(ix+1,iz), c = nhash(ix,iz+1), d = nhash(ix+1,iz+1);
+    return a + (b-a)*ux + (c-a)*uz + (a-b-c+d)*ux*uz;
+  }
+  function fbm(x, z, oct){
+    var s = 0, amp = 0.5, f = 1;
+    for (var o = 0; o < oct; o++){ s += amp*vnoise(x*f, z*f); f *= 2; amp *= 0.5; }
+    return s;
+  }
+  function ridged(x, z, oct){
+    var s = 0, amp = 0.5, f = 1;
+    for (var o = 0; o < oct; o++){
+      var n = 1 - Math.abs(2*vnoise(x*f, z*f) - 1);
+      s += amp*n*n; f *= 2; amp *= 0.5;
+    }
+    return s;
+  }
+  // terræn-højde i (x,z): max over alle toppe, blød udklingning mod sletten
+  function mtnH(x, z){
+    var best = 0;
+    for (var k = 0; k < PEAKS.length; k++){
+      var p = PEAKS[k];
+      var dx = x - p[0], dz = z - p[1];
+      var d = Math.sqrt(dx*dx + dz*dz) / p[2];
+      if (d >= 1) continue;
+      var fall = 1 - d;
+      fall = fall*fall*(3-2*fall);
+      var ridge = 0.42 + 0.58*ridged(x*0.017 + 31.7, z*0.017, 4);
+      var hh = p[3] * fall * ridge * (0.86 + 0.14*fbm(x*0.06, z*0.06, 3));
+      if (hh > best) best = hh;
+    }
+    return best;
+  }
+  // Ét net mesh over hele bjergkæden — facefarver: grønt fod, klippe, sne
+  (function buildRange(){
+    var mnx = -292, mxx = 42, mnz = -282, mxz = -4;
+    var geo = new T.PlaneGeometry(mxx-mnx, mxz-mnz, 88, 72);
+    geo.rotateX(-Math.PI/2);
+    var pos = geo.attributes.position;
+    var own = new Float32Array(pos.count);
+    var cx = (mnx+mxx)/2, cz = (mnz+mxz)/2;
+    for (var v = 0; v < pos.count; v++){
+      var wx = pos.getX(v) + cx, wz = pos.getZ(v) + cz;
+      var best = 0, bi = -1;
+      for (var k = 0; k < PEAKS.length; k++){
+        var p = PEAKS[k];
+        var dx = wx - p[0], dz = wz - p[1];
+        var d = Math.sqrt(dx*dx + dz*dz) / p[2];
+        if (d >= 1) continue;
+        var fall = 1 - d;
+        fall = fall*fall*(3-2*fall);
+        var ridge = 0.42 + 0.58*ridged(wx*0.017 + 31.7, wz*0.017, 4);
+        var hh = p[3] * fall * ridge * (0.86 + 0.14*fbm(wx*0.06, wz*0.06, 3));
+        if (hh > best){ best = hh; bi = k; }
+      }
+      pos.setY(v, best);
+      own[v] = bi;
+    }
+    geo.setAttribute('own', new T.BufferAttribute(own, 1));
+    geo = geo.toNonIndexed();
+    var fp = geo.attributes.position, fo = geo.attributes.own;
+    var cols = new Float32Array(fp.count*3);
+    var cG1 = new T.Color(0x74b34e), cG2 = new T.Color(0x8cc45e);
+    var cSnow = new T.Color(0xf5f8fa), cCliff = new T.Color(0x5c5850), cHi = new T.Color(0x9aa0a6);
+    var tc = new T.Color();
+    for (var f = 0; f < fp.count; f += 3){
+      var y0 = fp.getY(f), y1 = fp.getY(f+1), y2 = fp.getY(f+2);
+      var hA = (y0+y1+y2)/3;
+      var e1x = fp.getX(f+1)-fp.getX(f), e1y = y1-y0, e1z = fp.getZ(f+1)-fp.getZ(f);
+      var e2x = fp.getX(f+2)-fp.getX(f), e2y = y2-y0, e2z = fp.getZ(f+2)-fp.getZ(f);
+      var nxv = e1y*e2z - e1z*e2y, nyv = e1z*e2x - e1x*e2z, nzv = e1x*e2y - e1y*e2x;
+      var ny = Math.abs(nyv) / (Math.hypot(nxv, nyv, nzv) || 1);
+      var wxm = (fp.getX(f)+fp.getX(f+1)+fp.getX(f+2))/3;
+      var wzm = (fp.getZ(f)+fp.getZ(f+1)+fp.getZ(f+2))/3;
+      var oi = fo.getX(f) | 0;
+      var c;
+      if (ny < 0.32 && hA > 12) c = cCliff;                                            // stejle klippevægge
+      else if (hA > 38 + 8*vnoise(wxm*0.09 + 5.3, wzm*0.09) && ny > 0.5) c = cSnow;    // sne linje med noise
+      else if (hA < 10 && ny > 0.62) c = vnoise(wxm*0.07, wzm*0.07) > 0.5 ? cG1 : cG2; // grønt fod-bælte
+      else { tc.setHex(oi >= 0 ? PEAKS[oi][4] : 0x7d7a72); tc.lerp(cHi, Math.min(1, hA/75)*0.5);
+             if (vnoise(wxm*0.13 + 17.1, wzm*0.13) > 0.6) tc.lerp(cCliff, 0.4);   // stenfly-pletter
+             c = tc; }
+      for (var q = 0; q < 3; q++){ cols[(f+q)*3] = c.r; cols[(f+q)*3+1] = c.g; cols[(f+q)*3+2] = c.b; }
+    }
+    geo.setAttribute('color', new T.BufferAttribute(cols, 3));
+    var mesh = new T.Mesh(geo, new T.MeshLambertMaterial({vertexColors: true, flatShading: true}));
+    mesh.position.set(cx, 0.08, cz);
+    S.add(mesh);
+  })();
+  // Klippegrupper ved fødderne af hver top
   for (i = 0; i < PEAKS.length; i++){
-    var p = PEAKS[i], r = p[2], h = p[3];
-    cone(r, h, p[4], p[0], h/2, p[1], 10);
-    var sp = SUBPEAKS[i];
-    cone(sp[2], sp[3], p[4], sp[0], sp[3]/2, sp[1], 9);                       // to_pk
-    cone(sp[2]*0.4, sp[3]*0.4, 0xf5f8fa, sp[0], sp[3]*0.86, sp[1], 8);        // sne paa to_pk
-    cone(r*0.36, h*0.36, 0xf5f8fa, p[0], h*0.84, p[1], 10);                   // sneetop (flufter)
-    cone(r*0.18, h*0.2, 0xe8eef2, p[0]+r*0.13, h*0.72, p[1]-r*0.09, 8);       // snevaere paa skraanten
-    rock(r*0.25, 0x6b665d, p[0]+r*0.7, 2, p[1]+r*0.5, null);                  // klipper i foden
-    rock(r*0.14, 0x75706a, p[0]-r*0.5, h*0.28, p[1]+r*0.4, null);
-    rock(r*0.10, 0x6b665d, p[0]+r*0.35, h*0.45, p[1]-r*0.45, null);
+    var p = PEAKS[i], r = p[2];
+    var r1x = p[0]+r*0.7, r1z = p[1]+r*0.5;
+    rock(r*0.25, 0x6b665d, r1x, mtnH(r1x, r1z) - r*0.2, r1z, null);
+    var r2x = p[0]-r*0.5, r2z = p[1]+r*0.4;
+    rock(r*0.14, 0x75706a, r2x, mtnH(r2x, r2z) - r*0.12, r2z, null);
+    var r3x = p[0]+r*0.35, r3z = p[1]-r*0.45;
+    rock(r*0.10, 0x6b665d, r3x, mtnH(r3x, r3z) - r*0.1, r3z, null);
   }
 
   // ---------- (2) tunnelbakken (122,0) med portaler fra by-modulet ----------
@@ -779,9 +873,10 @@ function buildNature(){
   var pkx = -170, pkz = -190;
   var dirx = 0.78, dirz = 0.63;
   var sheetRy = Math.atan2(dirx, dirz);
-  var steps = [[42,29.8],[35,34.3],[28,38.9],[21,43.4],[14,48],[7,52.5],[1,56.4]];
-  for (i = 0; i < steps.length; i++){
-    noShadow(box(8, 8, 2.6, 0xf2f9ff, pkx + dirx*steps[i][1], steps[i][0], pkz + dirz*steps[i][1], sheetRy));
+  var srad = [42,38,34,30,26,22,18,14,10,6,2];
+  for (i = 0; i < srad.length; i++){
+    var stx = pkx + dirx*srad[i], stz = pkz + dirz*srad[i];
+    noShadow(box(8, 10, 2.6, 0xf2f9ff, stx, Math.max(mtnH(stx, stz) - 1.5, 2.0), stz, sheetRy));  // følger skraanten
   }
   var poolX = pkx + dirx*58, poolZ = pkz + dirz*58;
   // Lille soe ved vandfaldets fod med svaner — herfra starter floden
