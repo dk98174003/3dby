@@ -869,15 +869,36 @@ function buildNature(){
     cone(1.7, 4, 0x2f6b33, px, py+3.6, pz, 7);
   }
 
-  // ---------- (3) vandfald ned af bjergside (-170,-190) ----------
+  // ---------- (3) vandfald: bånd af vand der følger skraanten helt ned til søen ----------
   var pkx = -170, pkz = -190;
   var dirx = 0.78, dirz = 0.63;
-  var sheetRy = Math.atan2(dirx, dirz);
-  var srad = [42,38,34,30,26,22,18,14,10,6,2];
-  for (i = 0; i < srad.length; i++){
-    var stx = pkx + dirx*srad[i], stz = pkz + dirz*srad[i];
-    noShadow(box(8, 10, 2.6, 0xf2f9ff, stx, Math.max(mtnH(stx, stz) - 1.5, 2.0), stz, sheetRy));  // følger skraanten
+  var perpX = -dirz, perpZ = dirx;                                   // på tværs af faldretningen
+  var wfN = 30, wfS0 = 7, wfS1 = 56;                                 // fra kilden og hele vejen i søen
+  var wfPos = [], wfIdx = [];
+  for (i = 0; i <= wfN; i++){
+    var ws = wfS0 + (wfS1 - wfS0) * i / wfN;
+    var wcx = pkx + dirx*ws, wcz = pkz + dirz*ws;
+    var ww = 2.2 + 3.0 * (i / wfN);                                  // bredere nedefter
+    var wlx = wcx + perpX*ww/2, wlz = wcz + perpZ*ww/2;
+    var wrx = wcx - perpX*ww/2, wrz = wcz - perpZ*ww/2;
+    wfPos.push(wlx, mtnH(wlx, wlz) + 0.5, wlz, wrx, mtnH(wrx, wrz) + 0.5, wrz);
   }
+  for (i = 0; i < wfN; i++){
+    var wa = i*2;
+    wfIdx.push(wa, wa+2, wa+1, wa+1, wa+2, wa+3);
+  }
+  var wfGeo = new T.BufferGeometry();
+  wfGeo.setAttribute('position', new T.Float32BufferAttribute(wfPos, 3));
+  wfGeo.setIndex(wfIdx);
+  wfGeo.computeVertexNormals();
+  S.add(noShadow(new T.Mesh(wfGeo, new T.MeshLambertMaterial({ color: 0xe9f5ff, side: T.DoubleSide }))));
+  // Kilde øverst: lille basseng og sten, så vandet ser ud til at løbe ud af bjerget
+  var spx = pkx + dirx*5, spz = pkz + dirz*5;
+  noShadow(cyl(3.2, 3.6, 0.6, 0xbfe3f2, spx, mtnH(spx, spz) + 0.2, spz, 10));
+  var s1x = spx + perpX*4.2, s1z = spz + perpZ*4.2;
+  var s2x = spx - perpX*4.0, s2z = spz - perpZ*4.0;
+  rock(2.2, 0x6b665d, s1x, mtnH(s1x, s1z) - 0.5, s1z, null);
+  rock(1.8, 0x75706a, s2x, mtnH(s2x, s2z) - 0.5, s2z, null);
   var poolX = pkx + dirx*58, poolZ = pkz + dirz*58;
   // Lille soe ved vandfaldets fod med svaner — herfra starter floden
   noShadow(cyl(15, 16.5, 0.7, 0x9b8a68, poolX, 0.12, poolZ, 22));        // sandkant
@@ -888,7 +909,7 @@ function buildNature(){
   }
   var rk2 = sph(1.7, 0x8a8f94, poolX+12.5, 0.8, poolZ+8, 7); rk2.scale.y = 0.7;
   var rk3 = sph(1.3, 0x7d8288, poolX-12, 0.6, poolZ-9, 7); rk3.scale.y = 0.7;
-  var fx = pkx + dirx*62, fz = pkz + dirz*62, fTop = 18;
+  var fx = pkx + dirx*52, fz = pkz + dirz*52, fTop = 4;   // sprøjt hvor vandet rammer søen
   var drops = [];
   for (i = 0; i < 10; i++){
     drops.push(noShadow(box(1.1, 2.4, 1.1, 0xffffff, fx + (rnd()-0.5)*2.5, fTop, fz + (rnd()-0.5)*2.5)));
