@@ -16,8 +16,9 @@ canvas{display:block}
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="title">3D By &mdash; træk: drej &middot; shift+træk: pan &middot; scroll: zoom</div>
+<div id="title">3D By &mdash; træk: drej &middot; shift+træk: pan &middot; scroll: zoom &middot; klik p&aring; solen: nyheder</div>
 <div id="hud"></div>
+<script>window.__CHANGES__ = [{"dato": "2026-12-26 (nat, v15)", "punkter": ["Slot: brønd (stenmur + keglehætte) og 2 tønder på stenpladsen ved porten (182,-19) — uden for voldmuren, så de er synlige", "Store sø: parasol + bænk på østbredden (208,131)/(209,133.5) som modsvar til vestsiden; ~10 rør i buet klase langs nordbredden (r≈38.3-39.2, uden for vandet)", "Station: 2 bænke (3.5,98)/(-3.5,108) + 2 små gadelygter (3,92)/(-3,112) langs stationstien; 4 popler i x=±9 som allé", "Torv: opslagstavle med tag i hjørnet (27,31); stablede trækasser + æblekurv ved kaffekiosken (37.5,12)/(32.5,12.5)/(31.4,11.6)", "Slotvej: 3 gadelygter på (100,-47)/(140,-47)/(165,-47)", "Tunnelbakke: 5 runde buske i bue ved foden (103,26)/(92,11)/(93,-14)/(112,-30)/(142,-25)", "Flodens vestbred: 3 birketræer (−101,-10)/(−102,2)/(−103,26) — sidste skubbet vest om, så den ikke stod i vandet", "Probe: {\"cap\":[], \"hasGame\":true}. Publiceret til 3dby-repoet (710243 bytes live)."]}, {"dato": "2026-12-25 (nat, v14)", "punkter": ["Torvet: 2 gadelygter på pladen (22,15)/(48,35) + kaffekiosk med rød/hvid awning i sydkanten (35,11)", "Station: afgangsskilt med ur på perronen (-11,121.5) + 3 statiske figurer (perron + stationsti)", "Slot: 2 vagter ved porten (186.5/193.5,-22) + rødt banner på rammetårnet; grussti (156,-35)→(166,85) slot→sø, øst om tunnelbakken", "Tunnelportaler: stenvolde + løse sten ved fod af hver portal, så de ikke ser ud til at svæve", "Hvedemarken: 3 halmballer; den lille sø: 4 ænder der cirkler; flodens østbred: 6 løvtræer i række", "Probe: {\"cap\":[], \"hasGame\":true}. Publiceret til 3dby-repoet."]}, {"dato": "2026-12-24 (nat, v13)", "punkter": ["Torvet: grussti østpå til ringvejen, 2 affaldsspande, 4 plantekasser med buske i hjørnerne", "Station: 3 cykelstativ vest for stationstien + zebra-overgang hvor stien rammer ringvejen", "Slot: 2 bænke vendt mod porten på slotpladsen; grussti fra tunnelportalens fod til slotvejen", "Store sø: parasol + bænk på strandringens tomme vestside (vendt østpå)", "Floden vest for byen: lille fiskebro med dæk og to stolper over det smalle vandparti", "Hvedemarken (100,150): fugleskræmsel med hat som landemærke"]}, {"dato": "2026-12-23 (formiddag, v9 — brugerrettelser)", "punkter": ["Vinduer nu på alle fire sider af husene (døren forbliver på bagsiden)", "Gå-loop i centrum lagt om så stier og gående ikke går gennem huse", "Træer placeres aldrig inde i huse (blocked() tjekker husfodaftryk)", "Slottet: ordentlig port mod byen (mørk åbning, træluge, vagttårne) + vinduer på donjonen", "3 heste (brun, sort, tan) der græsgår og bevæger sig mellem søen og laden", "Sandstrand-ring hele vejen om den store sø", "Natjobbet udvidet: op til 10 små forbedringer hver nat (tidl. 3)"]}, {"dato": "2026-12-23 (nat, v8)", "punkter": ["Stationsparkering + bussholt øst for perronen (16,119): asfalt, 3 low-poly-biler, bænk, gadelygte og grå sti til stationstien", "Træjbrygge ved den store sø: 9 planker ud fra sydbreden (170,87), 2 stolper, robåd fortøjet ved (173,97) + allering ved bredden"]}, {"dato": "2026-12-22 (aften, v7)", "punkter": ["Skoven fordoblet til 95 løvtræer og udvidet; 26 træer mere i ringen ned ved slottet", "Vilde dyr (råvildt, harer, ræv) bevæger sig nu — slow wander rundt om deres plejegrund", "Nyt landbrugsområde ved den store sø: 4 marker (hvede, kartofler, gulerødder, grønsager), lade og traktor", "Sti omlagt så den går uden om tunnelbakken"]}, {"dato": "2026-12-22 (dagtid, v6)", "punkter": ["Floden ført uden om ringvejen — begge broer fjernet, vejen løber tørt overalt", "Fortovene udvidet og lyssere; belagt gårdagenløkke i bycentrum langs gå-personernes rute", "Stor løvskov bag slottet: 46 eg/bøg-i-forskellige-størrelser + 5 råvildt, 3 harer, 1 ræv", "Sti fra ringvejen op gennem skoven til en lyngplads med bænk", "Cron: natlig vedligeholdelse kl. 04 + daglig brifing kl. 07 oprettet"]}, {"dato": "2026-12-23 (formiddag, v10 — brugerrettelser)", "punkter": ["Alle mennesker har nu arme (hudfarvede, svinger modsat benene when de går)", "De 2 heste og 3 køer på den gamle gård (-160,40) bevæger sig nu rundt i hegnet (Lissajous-wander, retning langs kurs)"]}];</script>
 <script>/**
  * @license
  * Copyright 2010-2021 Three.js Authors
@@ -96,6 +97,58 @@ function grp(x,y,z){
   var g = new T.Group(); g.position.set(x,y,z); S.add(g); return g;
 }
 function noShadow(m){ m.userData.noShadow = true; return m; }
+
+// ===== sol (klikbar) + infotavle med byens seneste ændringer =====
+var solMesh, solGlode;
+(function(){
+  // synlig sollav i himlen (lav hældning, så den kan ses fra byen); uskygget, ingen tåge
+  solMesh = new T.Mesh(new T.SphereGeometry(22, 16, 16), new T.MeshBasicMaterial({color: 0xffd94a, fog: false}));
+  solMesh.position.set(480, 240, 350); noShadow(solMesh); S.add(solMesh);
+  solGlode = new T.Mesh(new T.SphereGeometry(34, 16, 16), new T.MeshBasicMaterial({color: 0xfff2a8, transparent: true, opacity: 0.35, fog: false}));
+  solGlode.position.copy(solMesh.position); noShadow(solGlode); S.add(solGlode);
+
+  // infotavle-panel (skjult til højre; kører ind når solen klikkes)
+  var tav = document.createElement('div');
+  tav.style.cssText = 'position:fixed;top:0;right:0;bottom:0;width:min(420px,92vw);background:rgba(18,24,32,.93);color:#fff;' +
+    'font:14px system-ui,sans-serif;transform:translateX(105%);transition:transform .25s ease;z-index:10;' +
+    'display:flex;flex-direction:column;box-shadow:-4px 0 18px rgba(0,0,0,.45)';
+  document.body.appendChild(tav);
+
+  function render(){
+    var ch = window.__CHANGES__ || [];
+    var h = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.18)">' +
+      '<b style="font-size:15px">Hermes-town &mdash; seneste &aelig;ndringer</b>' +
+      '<button id="ift-luk" style="background:none;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;font:13px system-ui">Luk &#10005;</button></div>' +
+      '<div style="overflow:auto;padding:10px 14px 16px">';
+    if (!ch.length) h += '<p style="opacity:.7">Endnu ingen &aelig;ndringer registreret.</p>';
+    for (var i = 0; i < ch.length; i++){
+      h += '<div style="margin-bottom:14px"><div style="font-weight:600;color:#ffd766;margin-bottom:4px">' + ch[i].dato + '</div><ul style="margin:0;padding-left:18px">';
+      for (var j = 0; j < ch[i].punkter.length; j++) h += '<li style="margin:3px 0;line-height:1.35">' + ch[i].punkter[j] + '</li>';
+      h += '</ul></div>';
+    }
+    tav.innerHTML = h + '</div>';
+    document.getElementById('ift-luk').onclick = function(){ tav.style.transform = 'translateX(105%)'; };
+  }
+  function aabne(){ render(); tav.style.transform = 'translateX(0)'; }
+  window.__aabneInfo = aabne;
+
+  // klik (ikke træk) på solen &aring;bner tavlen; musen bliver til pegfinger over solen
+  var ray = new T.Raycaster(), mv = new T.Vector2(), dx0 = 0, dy0 = 0;
+  function ramSol(e){
+    mv.x = e.clientX / window.innerWidth * 2 - 1;
+    mv.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    ray.setFromCamera(mv, camera);
+    return ray.intersectObjects([solMesh, solGlode], false).length > 0;
+  }
+  canvas.addEventListener('pointerdown', function(e){ dx0 = e.clientX; dy0 = e.clientY; });
+  window.addEventListener('pointerup', function(e){
+    if (Math.hypot(e.clientX - dx0, e.clientY - dy0) > 6) return;  // var et træk, ikke et klik
+    if (ramSol(e)) aabne();
+  });
+  canvas.addEventListener('pointermove', function(e){
+    canvas.style.cursor = ramSol(e) ? 'pointer' : '';
+  });
+})();
 
 // ===== delt layout (by + natur bruger det samme) =====
 var RIVER = [[-125,-153],[-114,-120],[-102,-92],[-96,-62],[-94,-32],[-94,-2],[-96,28],[-104,50],[-128,70],[-166,74],[-204,68],[-238,50],[-262,20],[-276,-16],[-280,-60]];
@@ -250,6 +303,7 @@ window.__game = {
     var n = 0; scene.traverse(function(o){ if (o.isMesh) n++; });
     return {meshes: n, ticks: tickFns.length, errs: (window.__errs||[]).length};
   },
+  openInfo: function(){ if (window.__aabneInfo) window.__aabneInfo(); },
   scene: scene, camera: camera, renderer: renderer
 };
 ;
