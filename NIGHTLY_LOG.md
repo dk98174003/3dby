@@ -9,6 +9,7 @@
 - Fugleflokkene: én fælles mere detaljeret fugle-model (krop, hoved, orange næb, hale, to vinger) i alle tre flokke, 8 fugle pr. flokke
 - Navneskilt "Hermes-town" på stations tagkant vendt mod skinnerne (10×2) — synligt fra toget; stadig også fra perronen og bysiden
 - Krone-afstand: træer holdt 10 enheder væk fra alle bygningsspot (ikke kun 2), så 3×-kroner ikke hænger op over huse, skole og boligkvarter
+- Trætetthed: min-afstand 10 mellem træerne i løvskoven bag slottet og 12 i fyrskoven — skovene står ikke længere for tæt sammen
 - Probe: {"cap":[], "hasGame":true}. Publiceret til 3dby-repoet.
 
 ## 2026-12-26 (aften, v18 — feedback: veje, parkering, bakker, tog, skilte)
