@@ -8,6 +8,7 @@
 - Træerne 3× større: fyrskoven 150 stk. i NV + 30 spredte, løvskoven bag slottet 140 stk. med højere stammer og bredere kroner; løvtræerne blandet blandt fyrrene også 3×
 - Fugleflokkene: én fælles mere detaljeret fugle-model (krop, hoved, orange næb, hale, to vinger) i alle tre flokke, 8 fugle pr. flokke
 - Navneskilt "Hermes-town" på stations tagkant vendt mod skinnerne (10×2) — synligt fra toget; stadig også fra perronen og bysiden
+- Krone-afstand: træer holdt 10 enheder væk fra alle bygningsspot (ikke kun 2), så 3×-kroner ikke hænger op over huse, skole og boligkvarter
 - Probe: {"cap":[], "hasGame":true}. Publiceret til 3dby-repoet.
 
 ## 2026-12-26 (aften, v18 — feedback: veje, parkering, bakker, tog, skilte)
