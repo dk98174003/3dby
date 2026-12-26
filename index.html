@@ -813,6 +813,78 @@ function buildTown(){
   rock(0.42, 0x7d7870, 129.5, 0.24, -36.8);
   rock(0.55, 0x8a8578, 135.5, 0.3, -30.5);
   rock(0.4, 0x7d7870, 127.8, 0.22, -37.8);
+
+  // =====================================================================
+  // BYGGER A — seks små forbedringer (tilføjet i filsettingsbund)
+  // Koordinater er valgt til tørt land/græs/grus; intet rammer veje eller vand.
+  // =====================================================================
+
+  // (1) Brønd og tønder på slotpladsen ved porten (stenpladsens top er y=0.155) —
+  //     uden for voldmuren, så de er synlige fra byen
+  cyl(0.95, 1.05, 0.9, 0x9a9184, 182, 0.605, -19, 8);                           // brøndens stenmur
+  noShadow(cyl(0.78, 0.78, 0.06, 0x2f5f8f, 182, 1.01, -19, 8));                 // vand i bunden
+  box(0.14, 1.7, 0.14, 0x5a4028, 182 - 0.85, 1.005, -19);                       // stolpe vest
+  box(0.14, 1.7, 0.14, 0x5a4028, 182 + 0.85, 1.005, -19);                       // stolpe øst
+  var brondTv = cyl(0.06, 0.06, 2.0, 0x5a4028, 182, 1.75, -19, 6);              // tværstang
+  brondTv.rotation.z = Math.PI / 2;
+  cone(1.35, 0.7, 0x8a3b32, 182, 2.2, -19, 6);                                  // keglehætte
+  var tonder = [[180, -20.5], [184.2, -17.5]];
+  for (var td = 0; td < tonder.length; td++){                                   // to tønder med jernbånd
+    cyl(0.42, 0.36, 0.95, 0x7a5230, tonder[td][0], 0.63, tonder[td][1], 8);
+    noShadow(cyl(0.45, 0.45, 0.09, 0x4a3527, tonder[td][0], 0.63, tonder[td][1], 8));
+  }
+
+  // (2) Parasol og bænk på østbredden af den store sø (sandstrandens top y=0.1),
+  //     spejlvendt kopi af vestparasollens (sektion 8) — bænken vender vestpå, ind mod søen.
+  noShadow(cyl(0.07, 0.07, 2.4, 0x8f8a80, 208, 1.3, 131, 6));                   // parasollst
+  noShadow(cone(1.6, 0.7, 0xcc4444, 208, 2.7, 131, 8));                         // parasolhatt
+  noShadow(box(0.55, 0.5, 0.16, 0x5a4632, 209, 0.35, 132.7));                   // ben nord
+  noShadow(box(0.55, 0.5, 0.16, 0x5a4632, 209, 0.35, 134.3));                   // ben syd
+  noShadow(box(0.6, 0.1, 2.0, 0x9a6b3f, 209, 0.65, 133.5));                     // sæde (lægger langs z)
+  noShadow(box(0.1, 0.55, 2.0, 0x9a6b3f, 209.3, 1.05, 133.5));                  // ryglæn øst — vendt ind mod søen
+
+  // (3) To bænke og to små gadelygter langs stationstien (x=0, z≈80-126).
+  //     Bænkene genbruger benk()-funktionen; lygterne følger bygemaåden i sektion (6).
+  benk(3.5, 98, 0);
+  benk(-3.5, 108, 0);
+  var stLamper = [[3, 92], [-3, 112]];
+  for (var stl = 0; stl < stLamper.length; stl++){
+    cyl(0.18, 0.22, 4.6, 0x444444, stLamper[stl][0], 2.3, stLamper[stl][1], 8); // stolpe
+    sph(0.45, lampMat, stLamper[stl][0], 4.85, stLamper[stl][1], 10);            // lygtekasse
+  }
+
+  // (4) Opslagstavle i hjørnet nordvest på torvet (27,31) — to stolper, bræt med
+  //     opslag og lille pyramidaletag; gruppen er vendt mod fontænen (35,25).
+  var opslag = grp(27, 0.2, 31);
+  opslag.rotation.y = Math.atan2(8, -6);                                         // vender mod fontænen
+  box(0.18, 2.3, 0.18, 0x5a4028, -0.9, 1.15, 0, 0, opslag);                      // stolpe vest
+  box(0.18, 2.3, 0.18, 0x5a4028, 0.9, 1.15, 0, 0, opslag);                       // stolpe øst
+  box(2.0, 1.25, 0.12, 0x9a6b3f, 0, 1.4, 0, 0, opslag);                          // bræt
+  box(0.55, 0.7, 0.05, 0xf5f0e0, -0.42, 1.5, 0.09, 0, opslag);                   // opslag 1
+  box(0.5, 0.6, 0.05, 0xe8e0c8, 0.45, 1.32, 0.09, 0, opslag);                    // opslag 2
+  var opTag = cone(1.5, 0.55, 0x6e4f33, 0, 2.55, 0, 4, opslag);                  // lille tag
+  opTag.rotation.y = Math.PI / 4;
+
+  // (5) Tre gadelygter langs slotvejen — vestsiden (z=-47, dvs. sydsiden) af vejen,
+  //     jævnt fordelt; samme type som de to øvrige slotvejslygter i sektion (6).
+  var slotLamper = [[100, -47], [140, -47], [165, -47]];
+  for (var slp = 0; slp < slotLamper.length; slp++){
+    cyl(0.22, 0.28, 6, 0x444444, slotLamper[slp][0], 3, slotLamper[slp][1], 8);
+    sph(0.55, lampMat, slotLamper[slp][0], 6.3, slotLamper[slp][1], 10);
+  }
+
+  // (6) Stablede trækasser og æblekurv ved kaffekiosken (35,11) — torvpladens top er y=0.2.
+  function traekasseStak(cx, cz, ry){
+    box(1.0, 0.85, 1.0, 0x9a6b3f, cx, 0.625, cz, ry);                            // nederste kasse
+    box(0.85, 0.75, 0.85, 0x8a5f38, cx, 1.425, cz, ry + 0.35);                   // øverste kasse, let vendt
+  }
+  traekasseStak(37.5, 12, 0.1);
+  traekasseStak(32.5, 12.5, -0.25);
+  cyl(0.42, 0.32, 0.32, 0x8a5a3c, 31.4, 0.36, 11.6, 8);                          // æblekurv
+  var aeblePos = [[-0.18, -0.12], [0.16, -0.02], [-0.06, 0.18], [0.14, 0.16]];
+  for (var ae = 0; ae < aeblePos.length; ae++){                                  // fire røde æbler
+    sph(0.13, 0xd8342c, 31.4 + aeblePos[ae][0], 0.62, 11.6 + aeblePos[ae][1], 7);
+  }
 }
 ;
 function buildNature(){
@@ -1798,6 +1870,48 @@ function buildNature(){
   var elove = [[-88,-30],[-88,-12],[-89,6],[-90,24],[-88,42],[-88,55]];
   for (i = 0; i < elove.length; i++){
     broadleaf(elove[i][0], elove[i][1], 0.9 + (i % 3) * 0.14);
+  }
+
+  // ---------- (19) små naturelementer: buske ved tunnelbakken, popler ved stationen,
+  //    birk på flodens vestbred og rør ved søens nordbred ----------
+  // a) Fem runde, mørkegrønne buske (genbruger roundBush) i en bue ved foden af
+  //    tunnelbakken (122,0) r=30. Standene ligger ~32 fra bakkecenteren — lige uden
+  //    for foden — og langt fra tunnelportalerne (126.4, ±28.3) med deres stenvolde.
+  var tunnelBushPos = [[103,26],[92,11],[93,-14],[112,-30],[142,-25]];
+  for (i = 0; i < tunnelBushPos.length; i++){
+    roundBush(tunnelBushPos[i][0], tunnelBushPos[i][1]);
+  }
+  // b) Fire høje, smalle popler (genbruger poplar) i to par langs stationstien
+  //    (x=0, z≈80-126). De står i x=±9 — uden for stien (|x|<7) og væk fra
+  //    parkeringen (16,119); let størrelsesvariation, så rækken blir levende.
+  var poplarPos = [[9,96],[9,108],[-9,96],[-9,108]];
+  for (i = 0; i < poplarPos.length; i++){
+    poplar(poplarPos[i][0], poplarPos[i][1], 1.05 + (i % 2) * 0.12);
+  }
+  // c) Tre birketræer (genbruger birch — bleg stamme og lyst løv) på flodens
+  //    vestbred, i medium højde (~9-11): vest for fiskebroen (z≈12-14) og
+  //    modsat de seks løvtræer, der står på østbredden.
+  //    NB: (-101,26) fra opgaven ligger 5,1 fra flodens centerlinje — dvs. i
+  //    det 14 bredde vandparti — og er derfor skubbet vest til (-103,26),
+  //    som sidder trygt på bredden (7,1 fra centerlinjen).
+  var birkePos = [[-101,-10],[-102,2],[-103,26]];
+  for (i = 0; i < birkePos.length; i++){
+    birch(birkePos[i][0], birkePos[i][1], 1.45 + (i % 2) * 0.2);
+  }
+  // d) Ti tynde rør i en buet klase langs nordbredden af den store sø (170,125).
+  //    Søens vand når til r=38 og sandstrandringen ligger 37.5-42, så rørene får
+  //    r≈38.3-39.2 — lige på strandkanten og aldrig i vandet. Vinkler 100°-158°
+  //    (x=170+r·cos, z=125+r·sin) rammer z>125-siden — nordsiden, modsat robryggen
+  //    på sydbreden ved z≈87 — og buer vestover langs bredden.
+  var roerKola = [0x3e7d32, 0x4c8f3a, 0x5a9e46, 0x6fae4e];
+  for (i = 0; i < 10; i++){
+    var rvA = (100 + i * (58 / 9)) * Math.PI / 180;              // vinkel langs buen
+    var rvR = 38.3 + rnd() * 0.9;                                // radius: uden for vandet
+    var rvH = 1.5 + rnd();                                       // højde 1.5-2.5
+    var rvW = 0.15 + rnd() * 0.07;                               // tykkelse ~0.15-0.22
+    var rvM = cyl(rvW, rvW + 0.05, rvH, roerKola[i % roerKola.length],
+                  LAKE[0] + Math.cos(rvA) * rvR, rvH / 2 + 0.08, LAKE[1] + Math.sin(rvA) * rvR, 5);
+    rvM.rotation.z = (rnd() - 0.5) * 0.16;                       // let skæv — naturligt stand
   }
 }
 ;
