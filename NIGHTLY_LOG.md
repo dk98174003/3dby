@@ -10,6 +10,8 @@
 - Navneskilt "Hermes-town" på stations tagkant vendt mod skinnerne (10×2) — synligt fra toget; stadig også fra perronen og bysiden
 - Krone-afstand: træer holdt 10 enheder væk fra alle bygningsspot (ikke kun 2), så 3×-kroner ikke hænger op over huse, skole og boligkvarter
 - Trætetthed: min-afstand 14 (løvskov bag slottet) og 15 (fyrskov) mellem træerne + større skovarealer — skovene står ikke længere for tæt sammen
+- Sejlbådene sejler nu rundt i havet i cirkulære baner (med kurs, bølger og hældning) — som folk og dyr andre steder
+- Badegæster på stranden: 3 der solbader, 3 der går/vipper og 2 der bader og driver langs kysten
 - Probe: {"cap":[], "hasGame":true}. Publiceret til 3dby-repoet.
 
 ## 2026-12-26 (aften, v18 — feedback: veje, parkering, bakker, tog, skilte)
