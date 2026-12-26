@@ -344,6 +344,20 @@ function buildTown(){
     return best;
   }
 
+  // afstand til en polyline (bruges til udebyggerens eksklusionszone omkring Marinavej)
+  function distToPolyline(x, z, pts){
+    var best = 1e9;
+    for (var i = 0; i < pts.length - 1; i++){
+      var ax = pts[i][0], az = pts[i][1], bx = pts[i+1][0], bz = pts[i+1][1];
+      var vx = bx-ax, vz = bz-az, wx = x-ax, wz = z-az;
+      var t = Math.max(0, Math.min(1, (wx*vx + wz*vz) / (vx*vx + vz*vz)));
+      var d = Math.hypot(x-(ax+vx*t), z-(az+vz*t));
+      if (d < best) best = d;
+    }
+    return best;
+  }
+  var MARINAVEJ = [[80,45],[150,45],[150,78]];
+
   // ---------- (1) ringvej + fortov + stationsti ----------
   var roadC = 0x3d3d42, dashC = 0xf2f2f2, walkC = 0xd6cfc0;
   noShadow(box(170, 0.12, 10, roadC, 0, 0.06, 75));
@@ -455,6 +469,7 @@ function buildTown(){
     if (x > 40 && x < 155 && z > 130 && z < 205) continue;                // marker ved soen
     if (Math.hypot(x-190, z+40) < 46) continue;                            // slot og torv
     if (z > -52 && z < -28 && x > 76) continue;                            // slotvej
+    if (distToPolyline(x, z, MARINAVEJ) < 12) continue;                    // Marinavej
     var nearPk = false;
     for (var pk=0; pk<PEAKS.length; pk++){
       if (Math.hypot(x-PEAKS[pk][0], z-PEAKS[pk][1]) < PEAKS[pk][2]+18){ nearPk = true; break; }
@@ -548,20 +563,38 @@ function buildTown(){
   }
   var carCols = [0xd94f4f, 0x4f7fd9, 0x50b06a, 0xd9b23f, 0x9a5fd0, 0x4fc3d9, 0xd97f3f, 0x8899aa];
   var headMat = mat(0xfff2b0); headMat.emissive = new T.Color(0xffe27a); headMat.emissiveIntensity = 0.9;
-  var cars = [];
-  for(var c=0; c<8; c++){
+  var tailMat = mat(0xd94f4f); tailMat.emissive = new T.Color(0xff3020); tailMat.emissiveIntensity = 0.8;
+
+  // detaljerig bil: karosseri, kabine med mørk glasfront, bølge, hjul, for-/baglygter
+  // og nummerplade; variant 'taxi' får gult tag-skilt, 'van' er længere
+  function makeCar(farve, variant){
     var cg = grp(0, 0, 0);
-    box(4.4, 1.3, 2.2, carCols[c], 0, 0.95, 0, 0, cg);
-    box(2.2, 1.0, 2.0, 0xbde3f0, -0.2, 1.95, 0, 0, cg);
+    var laengde = (variant === 'van') ? 5.4 : 4.4;
+    box(laengde, 1.3, 2.2, farve, 0, 0.95, 0, 0, cg);                          // karosseri
+    box(0.35, 0.5, 2.3, 0x2a2a2e, laengde/2 + 0.1, 0.6, 0, 0, cg);             // for-bølge
+    box(0.35, 0.5, 2.3, 0x2a2a2e, -(laengde/2 + 0.1), 0.6, 0, 0, cg);          // bag-bølge
+    var kabsX = (variant === 'van') ? 0.7 : -0.2;
+    box(2.2, 1.0, 2.0, 0x1a2844, kabsX, 1.95, 0, 0, cg);                       // kabine, mørkeblå
+    box(0.16, 0.7, 1.8, 0xbde3f0, kabsX + 1.15, 1.95, 0, 0, cg);               // forrude
+    if (variant === 'taxi') box(0.9, 0.35, 0.5, 0xf5d428, kabsX, 2.62, 0, 0, cg);  // taxaskilt
     var wx, wz, wh;
     for(wx=-1; wx<=1; wx+=2){
       for(wz=-1; wz<=1; wz+=2){
-        wh = cyl(0.45, 0.45, 0.35, 0x1a1a1a, wx*1.45, 0.45, wz*1.15, 10, cg);
+        wh = cyl(0.45, 0.45, 0.35, 0x1a1a1a, wx*(laengde/2 - 0.75), 0.45, wz*1.15, 8, cg);
         wh.rotation.x = Math.PI/2;
       }
     }
-    box(0.15, 0.3, 0.4, headMat, 2.25, 0.95, 0.7, 0, cg);
-    box(0.15, 0.3, 0.4, headMat, 2.25, 0.95, -0.7, 0, cg);
+    box(0.15, 0.3, 0.4, headMat, laengde/2 + 0.05, 0.95, 0.7, 0, cg);          // forlygter
+    box(0.15, 0.3, 0.4, headMat, laengde/2 + 0.05, 0.95, -0.7, 0, cg);
+    box(0.15, 0.3, 0.4, tailMat, -(laengde/2 + 0.05), 0.95, 0.7, 0, cg);       // baglygter
+    box(0.15, 0.3, 0.4, tailMat, -(laengde/2 + 0.05), 0.95, -0.7, 0, cg);
+    box(0.12, 0.3, 0.8, 0xf5f5f0, -(laengde/2 + 0.12), 0.62, 0, 0, cg);        // nummerplade
+    return cg;
+  }
+
+  var cars = [];
+  for(var c=0; c<8; c++){
+    var cg = makeCar(carCols[c], 'normal');
     cars.push({g:cg, d:c*75, sp:12+(c%5)*1.5, ln:(c%2 ? 2.5 : -2.5)});
   }
   addTick(function(t, dt){
@@ -656,29 +689,64 @@ function buildTown(){
     var w2 = cyl(0.55, 0.55, 0.3, 0x1a1a1a, lw, 0.55, -1.6, 10, loco); w2.rotation.x = Math.PI/2;
   }
   box(0.4, 0.5, 0.5, headMat, 4.8, 2.7, 0, 0, loco);
+  var plov = cone(1.5, 1.3, 0x55555a, 5.2, 0.75, 0, 4);                        // plov (kile foran)
+  plov.rotation.z = -Math.PI / 2;
+  var buf1 = cyl(0.35, 0.35, 0.6, 0x222226, 4.9, 0.9, 1.0, 8);                 // buffere
+  buf1.rotation.z = Math.PI / 2;
+  var buf2 = cyl(0.35, 0.35, 0.6, 0x222226, 4.9, 0.9, -1.0, 8);
+  buf2.rotation.z = Math.PI / 2;
+  box(0.14, 0.9, 2.6, 0x2a2a33, -1.85, 3.5, 0, 0, loco);                       // førerhus-vindue for
+  box(0.14, 0.9, 2.6, 0x2a2a33, -4.95, 3.5, 0, 0, loco);                       // førerhus-vindue bag
+  var pladeCv = document.createElement('canvas'); pladeCv.width = 128; pladeCv.height = 32;
+  var plc = pladeCv.getContext('2d');
+  plc.fillStyle = '#f5f5f0'; plc.fillRect(0, 0, 128, 32);
+  plc.fillStyle = '#111111'; plc.font = 'bold 22px sans-serif';
+  plc.textAlign = 'center'; plc.textBaseline = 'middle';
+  plc.fillText('HT 1907', 64, 17);
+  var plade = new T.Mesh(new T.PlaneGeometry(1.5, 0.4),
+                          new T.MeshBasicMaterial({ map: new T.CanvasTexture(pladeCv) }));
+  plade.position.set(-3.4, 1.5, 1.72);                                         // på førerhus-siden
+  S.add(plade);
   var puffs = [];
-  for (var pf=0; pf<7; pf++){
+  for (var pf=0; pf<9; pf++){
     var pm = new T.MeshLambertMaterial({color: 0xd8d8d8, transparent: true, opacity: 0.75});
     var puff = sph(0.9, pm, 3.6, 5, 0, 8, loco);
     noShadow(puff);
     puffs.push(puff);
   }
   var wagens = [];
+  var winWarm = mat(0xffd890); winWarm.emissive = new T.Color(0xffd890); winWarm.emissiveIntensity = 0.5;  // varmt lys i vinduerne
   for (var wg=0; wg<3; wg++){
     var wgg = new T.Group(); S.add(wgg);
     box(9, 3, 3.2, 0x2e6db4, 0, 2.2, 0, 0, wgg);
     box(9.2, 0.4, 3.5, 0xdadfe4, 0, 3.95, 0, 0, wgg);
     var q;
     for (q=-3; q<=3; q+=2){
-      box(1.4, 1.0, 0.12, 0x1c2733, q, 2.5, 1.63, 0, wgg);
-      box(1.4, 1.0, 0.12, 0x1c2733, q, 2.5, -1.63, 0, wgg);
+      box(1.4, 1.0, 0.12, winWarm, q, 2.5, 1.63, 0, wgg);
+      box(1.4, 1.0, 0.12, winWarm, q, 2.5, -1.63, 0, wgg);
     }
+    box(1.2, 1.7, 0.14, 0x444444, 0.9, 1.85, 1.66, 0, wgg);                    // døre
+    box(1.2, 1.7, 0.14, 0x444444, -0.9, 1.85, -1.66, 0, wgg);
+    box(0.5, 0.35, 0.5, 0x8a8f98, 3.4, 4.3, 0, 0, wgg);                        // tagventiler
+    box(0.5, 0.35, 0.5, 0x8a8f98, -3.4, 4.3, 0, 0, wgg);
     for (q=-1; q<=1; q+=2){
       var ww1 = cyl(0.45, 0.45, 0.3, 0x1a1a1a, q*2.8, 0.5, 1.5, 10, wgg); ww1.rotation.x = Math.PI/2;
       var ww2 = cyl(0.45, 0.45, 0.3, 0x1a1a1a, q*2.8, 0.5, -1.5, 10, wgg); ww2.rotation.x = Math.PI/2;
     }
     wagens.push(wgg);
   }
+  // 4. vogn: fladvogn med stablede trækister
+  var vogn4 = new T.Group(); S.add(vogn4);
+  box(9, 0.7, 3.2, 0x5a4634, 0, 1.05, 0, 0, vogn4);                            // fladseng
+  for (var kk=0; kk<6; kk++){
+    box(1.3, 1.2, 1.2, 0x8a5a44, -3.2 + kk*1.3, 2.0, (kk%2 ? 0.7 : -0.7), kk*0.3, vogn4);  // kister
+  }
+  var v4;
+  for (v4=-1; v4<=1; v4+=2){
+    var v4h = cyl(0.45, 0.45, 0.3, 0x1a1a1a, v4*3, 0.45, 1.5, 10, vogn4); v4h.rotation.x = Math.PI/2;
+    var v4h2 = cyl(0.45, 0.45, 0.3, 0x1a1a1a, v4*3, 0.45, -1.5, 10, vogn4); v4h2.rotation.x = Math.PI/2;
+  }
+  wagens.push(vogn4);
   function putOnTrack(obj, s){
     var a = s / TRACK_R;
     obj.position.set(TRACK_R * Math.cos(a), 0, TRACK_R * Math.sin(a));
@@ -958,9 +1026,477 @@ function buildTown(){
   for (var ae = 0; ae < aeblePos.length; ae++){                                  // fire røde æbler
     sph(0.13, 0xd8342c, 31.4 + aeblePos[ae][0], 0.62, 11.6 + aeblePos[ae][1], 7);
   }
+
+  // ---------- (16) infrastruktur: veje, niveauovergang, parkeringspladser, bus og toghalte ----------
+  // Marinavej: L-form fra ringvejen (80,45) østpå til (150,45) og nordpå til (150,78)
+  noShadow(box(72, 0.12, 8, roadC, 115, 0.06, 45));                              // østafdeling
+  noShadow(box(8, 0.12, 37, roadC, 150, 0.06, 60.5));                            // nordafdeling
+  for (var mvx = 86; mvx <= 146; mvx += 12) noShadow(box(3.2, 0.1, 0.55, dashC, mvx, 0.14, 45));
+  for (var mvz = 52; mvz <= 76; mvz += 12) noShadow(box(0.55, 0.1, 3.2, dashC, 150, 0.14, mvz));
+  noShadow(box(72, 0.14, 1.5, walkC, 115, 0.07, 39.8));                          // fortov syd
+  noShadow(box(72, 0.14, 1.5, walkC, 115, 0.07, 50.2));                          // fortov nord
+  noShadow(box(1.5, 0.14, 33, walkC, 144.8, 0.07, 61));
+  noShadow(box(1.5, 0.14, 33, walkC, 155.2, 0.07, 61));
+  noShadow(box(72, 0.25, 0.4, 0x9a958c, 115, 0.125, 41.2));                      // kantsten
+  noShadow(box(72, 0.25, 0.4, 0x9a958c, 115, 0.125, 48.8));
+  noShadow(box(0.4, 0.25, 33, 0x9a958c, 146.2, 0.125, 61));
+  noShadow(box(0.4, 0.25, 33, 0x9a958c, 153.8, 0.125, 61));
+  for (var mvr = 0; mvr < 5; mvr++)                                              // zebra ved ringvejen
+    noShadow(box(0.7, 0.06, 6, dashC, 81.5, 0.15, 42 + mvr*1.5));
+  // Elværksvej: sydpå fra ringvejen (-76.5,-70) til kraftstationen (-76.5,-90)
+  noShadow(box(8, 0.12, 24, roadC, -76.5, 0.06, -79));
+  for (var evz = -72; evz >= -88; evz -= 8) noShadow(box(0.55, 0.1, 3.2, dashC, -76.5, 0.14, evz));
+  noShadow(box(1.5, 0.14, 20, walkC, -81.7, 0.07, -79));
+  noShadow(box(1.5, 0.14, 20, walkC, -71.3, 0.07, -79));
+  noShadow(box(0.4, 0.25, 20, 0x9a958c, -80.3, 0.125, -79));
+  noShadow(box(0.4, 0.25, 20, 0x9a958c, -72.7, 0.125, -79));
+  for (var evr = 0; evr < 5; evr++)
+    noShadow(box(3.4, 0.06, 0.7, dashC, -79.5 + evr*1.5, 0.15, -71.5));
+  // Boligvej: sydpå fra ringvejen (0,-70) til boligkvarteret (0,-110)
+  noShadow(box(8, 0.12, 44, roadC, 0, 0.06, -89));
+  for (var bvz = -74; bvz >= -106; bvz -= 12) noShadow(box(0.55, 0.1, 3.2, dashC, 0, 0.14, bvz));
+  noShadow(box(1.5, 0.14, 40, walkC, 5.2, 0.07, -89));
+  noShadow(box(1.5, 0.14, 40, walkC, -5.2, 0.07, -89));
+  noShadow(box(0.4, 0.25, 40, 0x9a958c, 3.8, 0.125, -89));
+  noShadow(box(0.4, 0.25, 40, 0x9a958c, -3.8, 0.125, -89));
+  for (var bvr = 0; bvr < 5; bvr++)
+    noShadow(box(3.4, 0.06, 0.7, dashC, -3 + bvr*1.5, 0.15, -70.5));
+  // Niveauovergang: Marinavej krydser skinneringen ≈(122,45) med X-markering og advarselslygter
+  noShadow(box(0.7, 0.05, 6.5, 0xf2f2f2, 122, 0.16, 45, Math.PI/4));
+  noShadow(box(0.7, 0.05, 6.5, 0xf2f2f2, 122, 0.16, 45, -Math.PI/4));
+  var adMat = mat(0xff3020); adMat.emissive = new T.Color(0xff2010); adMat.emissiveIntensity = 0.9;
+  var adVarsler = [[116.5, 39.5], [127.5, 50.5]];
+  for (var av = 0; av < adVarsler.length; av++){
+    cyl(0.12, 0.16, 3.2, 0x444444, adVarsler[av][0], 1.6, adVarsler[av][1], 8);
+    sph(0.42, adMat, adVarsler[av][0], 3.5, adVarsler[av][1], 8);
+  }
+  // Gadelygter langs de nye veje
+  var nyeLamper = [[90, 39.5], [120, 39.5], [155.2, 62], [-82, -80], [-71, -84], [5.8, -80], [-5.8, -92], [5.8, -104]];
+  for (var nl = 0; nl < nyeLamper.length; nl++){
+    cyl(0.22, 0.28, 6, 0x444444, nyeLamper[nl][0], 3, nyeLamper[nl][1], 8);
+    sph(0.55, lampMat, nyeLamper[nl][0], 6.3, nyeLamper[nl][1], 10);
+  }
+  // Parkeringspladser: asfalt, hvide streger, lygtepæl og parkerede biler
+  function parkering(px, pz, w, d){
+    noShadow(box(w, 0.12, d, roadC, px, 0.06, pz));
+    var pn = Math.floor(w / 2.4);
+    for (var pk2 = 0; pk2 < pn; pk2++){
+      noShadow(box(0.22, 0.05, d - 2, dashC, px - w/2 + 1.2 + pk2*2.4, 0.13, pz));
+    }
+    cyl(0.1, 0.14, 4.0, 0x3a3f44, px + w/2 + 1.5, 2.0, pz + d/2 + 0.8, 6);
+    sph(0.35, lampMat, px + w/2 + 1.5, 4.1, pz + d/2 + 0.8, 8);
+  }
+  parkering(58, 34, 12, 8);                                                      // torvparkering
+  parkering(139, 72, 12, 8);                                                     // marinaparkering
+  parkering(24, -116, 12, 8);                                                    // boligkvarterparkering
+  parkering(12, -121, 8, 6);                                                     // Sydtang
+  parkering(102, -98, 8, 6);                                                     // Østport
+  var pkBil = [[55.5, 34, 0xc94f4f, 'normal'], [60.5, 34, 0x4f7fc9, 'taxi'],
+               [136.5, 72, 0x8899aa, 'van'], [141.5, 72, 0xd9b23f, 'normal'],
+               [21, -116, 0x50b06a, 'normal'], [27, -116, 0x8899aa, 'van'],
+               [12, -121, 0xd9b23f, 'normal'], [102, -98, 0x9a5fd0, 'normal']];
+  for (var pb = 0; pb < pkBil.length; pb++){
+    var pbg = makeCar(pkBil[pb][2], pkBil[pb][3]);
+    pbg.position.set(pkBil[pb][0], 0, pkBil[pb][1]);
+  }
+  // Grusstier fra parkeringspladserne til nærmeste vej/sti
+  noShadow(box(3, 0.08, 8, 0xcfc4ae, 58, 0.05, 30));                             // torv -> torvstien
+  noShadow(box(6, 0.08, 3, 0xcfc4ae, 143.5, 0.05, 72));                          // marina -> Marinavej
+  noShadow(box(16, 0.08, 3, 0xcfc4ae, 16, 0.05, -116));                          // boligkvarter -> Boligvej
+  noShadow(box(10, 0.08, 3, 0xcfc4ae, 7, 0.05, -121));                           // Sydtang -> halte-sti
+  noShadow(box(3, 0.08, 17, 0xcfc4ae, 97, 0.05, -92, Math.atan2(-10, 12)));      // Østport -> Østport-sti
+  // Bus ved busstoppestedet (5,110), langs med stationstien
+  var bus = grp(5, 0, 110); bus.rotation.y = Math.PI / 2;
+  box(8, 2.6, 2.4, 0x2e6db4, 0, 1.6, 0, 0, bus);                                 // buskasse
+  box(7.2, 0.9, 2.5, 0x9fd8f0, 0, 2.3, 0, 0, bus);                               // vinduesstroer
+  box(1.0, 1.9, 0.12, 0x222226, 2.6, 1.35, 1.22, 0, bus);                        // døre
+  box(1.0, 1.9, 0.12, 0x222226, -2.6, 1.35, 1.22, 0, bus);
+  var bw;
+  for (bw=-1; bw<=1; bw+=2){
+    var bwh = cyl(0.45, 0.45, 0.3, 0x1a1a1a, bw*2.6, 0.45, 1.05, 8, bus); bwh.rotation.x = Math.PI/2;
+    var bwh2 = cyl(0.45, 0.45, 0.3, 0x1a1a1a, bw*2.6, 0.45, -1.05, 8, bus); bwh2.rotation.x = Math.PI/2;
+  }
+  // Toghalte: perron inden for skinnerne, skyddel, bænk og navneskilt
+  function holdeplads(hx, hz, a, navn){
+    var hg = new T.Group(); hg.position.set(hx, 0, hz); hg.rotation.y = -(a + Math.PI/2); S.add(hg);
+    box(12, 0.8, 2.5, 0xcfc9bd, 0, 0.4, 0, 0, hg);                               // perron
+    box(12.4, 0.18, 2.9, 0xe8e2d4, 0, 0.89, 0, 0, hg);                           // perrontop
+    cyl(0.12, 0.12, 2.6, 0x5a6570, -2.2, 2.3, 0.7, 8, hg);                       // skyldel-stolper
+    cyl(0.12, 0.12, 2.6, 0x5a6570, 2.2, 2.3, 0.7, 8, hg);
+    box(5.6, 0.16, 1.9, 0x8a3b32, 0, 3.68, 0.55, 0, hg);                         // flat tag
+    box(2.4, 0.1, 0.6, 0x9a6b3f, 0, 1.4, 0.45, 0, hg);                           // bænk
+    box(2.4, 0.5, 0.1, 0x9a6b3f, 0, 1.75, 0.7, 0, hg);
+    cyl(0.09, 0.09, 2.5, 0x5a6570, -4.0, 1.25, 0.95, 8, hg);                     // skiltsstolpe
+    box(3.6, 1.1, 0.22, 0x2c3e50, -4.0, 2.5, 0.95, 0, hg);                       // skiltplade
+    var hcv = document.createElement('canvas'); hcv.width = 256; hcv.height = 64;
+    var hc = hcv.getContext('2d');
+    hc.fillStyle = '#2c3e50'; hc.fillRect(0, 0, 256, 64);
+    hc.strokeStyle = '#d8cfa8'; hc.lineWidth = 4; hc.strokeRect(4, 4, 248, 56);
+    hc.fillStyle = '#ffffff'; hc.font = 'bold 34px sans-serif';
+    hc.textAlign = 'center'; hc.textBaseline = 'middle';
+    hc.fillText(navn, 128, 34);
+    var hpl = new T.Mesh(new T.PlaneGeometry(3.4, 0.95),
+                          new T.MeshBasicMaterial({ map: new T.CanvasTexture(hcv) }));
+    hpl.position.set(-4.0, 2.5, 1.08); hg.add(hpl);
+    window.__BUILD_SPOTS.push({x: hx, z: hz, r: 7});
+  }
+  // Grussti til Sydtang fra Boligvejs-end (0,-110) til perronen (0,-124)
+  noShadow(box(3, 0.08, 14, 0xcfc4ae, 0, 0.05, -117));
+  // Grussti til Østport fra slotvejen (100,-42) til perronområdet (92,-86)
+  noShadow(box(3, 0.08, 46, 0xcfc4ae, 96, 0.05, -64, Math.atan2(-8, -44)));
+  holdeplads(0, -126, -Math.PI/2, 'Sydtang');
+  holdeplads(87, -87, -Math.PI/4, 'Østport');
+  // Bygge-spots langs de nye veje, så natur ikke vokser i asfalten
+  if (!window.__BUILD_SPOTS) window.__BUILD_SPOTS = [];
+  for (var spmv = 85; spmv <= 145; spmv += 12) window.__BUILD_SPOTS.push({x: spmv, z: 45, r: 7});
+  for (var spmv2 = 50; spmv2 <= 74; spmv2 += 12) window.__BUILD_SPOTS.push({x: 150, z: spmv2, r: 7});
+  for (var spmv3 = -75; spmv3 >= -87; spmv3 -= 12) window.__BUILD_SPOTS.push({x: -76.5, z: spmv3, r: 7});
+  for (var spmv4 = -75; spmv4 >= -105; spmv4 -= 12) window.__BUILD_SPOTS.push({x: 0, z: spmv4, r: 7});
+  window.__BUILD_SPOTS.push({x: 58, z: 34, r: 9}, {x: 139, z: 72, r: 9}, {x: 24, z: -116, r: 9},
+                            {x: 12, z: -121, r: 9}, {x: 102, z: -98, r: 9});
 }
 ;
+// ===== mod_landmarks.js: store landemærke-projekter (marina, kraftstation, boligkvarter, vindmøller) =====
+// Bygges af landemærke-byggeren; kaldt fra scaffold.js mellem buildTown() og buildNature().
+// Alt farver/geometry følger byens low-poly-stil: flade MeshLambertMaterialer, 6-8 segmenter på
+// cylindere/kogler, og __BUILD_SPOTS pushes så naturens blocked() ikke planter træer i projekterne.
+function buildLandmarks(){
+  var seed = 4242;
+  function rnd(){ seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+
+  // footprint-entry til naturens blocked()
+  function spot(x, z, r){
+    if (!window.__BUILD_SPOTS) window.__BUILD_SPOTS = [];
+    window.__BUILD_SPOTS.push({x: x, z: z, r: r});
+  }
+
+  // ---------- lokale helpers ----------
+  // grussti af roterede box-segmenter (samme teknik som slotvej-stien i mod_town)
+  function sti(pts, w, col){
+    for (var i = 0; i < pts.length - 1; i++){
+      var a = pts[i], b = pts[i+1];
+      var len = Math.hypot(b[0]-a[0], b[1]-a[1]);
+      noShadow(box(w, 0.08, len + 2, col || 0xcfc4ae, (a[0]+b[0])/2, 0.05, (a[1]+b[1])/2,
+                   Math.atan2(b[0]-a[0], b[1]-a[1])));
+    }
+  }
+  // bænk: sæde + ryglæn + 2 ben (y = gulvniveau)
+  function baenk(x, y, z, ry){
+    var g = grp(x, y || 0, z); g.rotation.y = ry || 0;
+    box(2.0, 0.14, 0.62, 0x9a6b3f, 0, 0.55, 0, 0, g);
+    box(2.0, 0.55, 0.12, 0x9a6b3f, 0, 0.95, -0.26, 0, g);
+    box(0.14, 0.5, 0.55, 0x5a4632, -0.85, 0.28, 0, 0, g);
+    box(0.14, 0.5, 0.55, 0x5a4632, 0.85, 0.28, 0, 0, g);
+    return g;
+  }
+  // gadelygte: stolpe + lampehoved (som ved stationsparkeringen)
+  function lygte(x, z){
+    noShadow(cyl(0.11, 0.16, 3.6, 0x3a3f44, x, 1.8, z, 6));
+    noShadow(box(0.55, 0.3, 0.55, 0xf5e6b8, x, 3.75, z));
+  }
+  // gerade kabelstripper mellem to punkter (tynd box, lookAt langs linjen)
+  function kabel(x1, y1, z1, x2, y2, z2){
+    var dx = x2-x1, dy = y2-y1, dz = z2-z1;
+    var len = Math.sqrt(dx*dx + dy*dy + dz*dz);
+    var m = box(0.07, 0.07, len, 0x26262a, (x1+x2)/2, (y1+y2)/2, (z1+z2)/2);
+    m.lookAt(x2, y2, z2);
+    noShadow(m);
+  }
+  // hus med valmet tag, dør og 2 vinduer i fronten (+z lokalt); ry = drejning
+  function hus(x, z, ry, wallC, roofC){
+    var w = 4.6 + rnd()*1.2, d = 4.0 + rnd()*1.0, h = 2.8 + rnd()*0.9;
+    var g = grp(x, 0, z); g.rotation.y = ry;
+    box(w, h, d, wallC, 0, h/2, 0, 0, g);
+    var roof = cone(Math.max(w,d)*0.74, 2.3, roofC, 0, h + 1.15, 0, 4, g);
+    roof.rotation.y = Math.PI/4;
+    box(1.3, 2.1, 0.2, 0x5a4632, 0, 1.05, d/2 + 0.06, 0, g);            // dør mod vejen
+    box(0.95, 0.95, 0.18, 0x9fd8f0, -w/4, h*0.62, d/2 + 0.06, 0, g);    // vinduer
+    box(0.95, 0.95, 0.18, 0x9fd8f0,  w/4, h*0.62, d/2 + 0.06, 0, g);
+    spot(x, z, Math.max(w,d)/2 + 4);                                     // have med regning
+    return g;
+  }
+  // havenhegn: perimeter af tynde bokse med åbning (gade) mod side (±1 i x-retning)
+  function hegn(hx, hz, side){
+    var gx = 3.7, gz = 4.0, fh = 0.85, c = 0x9a7b52;
+    box(0.12, fh, 2*gz, c, hx - side*gx, fh/2, hz);                      // bagside
+    box(2*gx, fh, 0.12, c, hx, fh/2, hz - gz);                           // sider
+    box(2*gx, fh, 0.12, c, hx, fh/2, hz + gz);
+    var segL = gz - 0.9;                                                 // forside med gade-abning
+    box(0.12, fh, segL, c, hx + side*gx, fh/2, hz - (gz + 0.9)/2);
+    box(0.12, fh, segL, c, hx + side*gx, fh/2, hz + (gz + 0.9)/2);
+  }
+
+  // =====================================================================
+  // (1) MARINA ved den store sø — T-formet kaj, baadhus, 4 både, grusplads
+  // =====================================================================
+  // hovedkaj: planker langs linjen (142,88) → (162,106), pæle ned i vandet
+  var px0 = 142, pz0 = 88, px1 = 162, pz1 = 106;
+  var ddx = px1-px0, ddz = pz1-pz0, dlen = Math.hypot(ddx, ddz);
+  var ux = ddx/dlen, uz = ddz/dlen;                 // enhedsvektorsejlretning langs kajen
+  var sx = uz, sz = -ux;                            // vinkelret på kajen
+  var ryKaj = Math.atan2(ddx, ddz);
+  var s;
+  for (s = 0.6; s <= dlen; s += 1.15){
+    box(2.6, 0.14, 1.0, 0x8a5a44, px0 + ux*s, 0.55, pz0 + uz*s, ryKaj);   // dæksplanker
+  }
+  for (s = 1.5; s <= dlen; s += 4.5){
+    cyl(0.16, 0.16, 3.2, 0x6d4331, px0 + ux*s, -0.9, pz0 + uz*s, 6);      // pæle
+  }
+  // T-form: 2 korte side-stumper vinkelret på enden af hovedkajen
+  var side;
+  for (var si = 0; si < 2; si++){
+    side = si === 0 ? 1 : -1;
+    var ryS = Math.atan2(sx*side, sz*side);
+    for (var q = 0.8; q <= 4.6; q += 1.15){
+      box(2.4, 0.14, 0.95, 0x8a5a44, px1 + sx*side*q, 0.55, pz1 + sz*side*q, ryS);
+    }
+    cyl(0.16, 0.16, 3.2, 0x6d4331, px1 + sx*side*4.4, -0.9, pz1 + sz*side*4.4, 6);
+  }
+
+  // baadhus på land (136,84): 6x5, h 3.5, trævægge, valmet tag, stor dør vendt mod vandet
+  var bha = grp(136, 0, 84);
+  bha.rotation.y = Math.atan2(34, 41);              // fronten peger mod søens centrum
+  box(6, 3.5, 5, 0x8a5a44, 0, 1.75, 0, 0, bha);
+  var bhaRoof = cone(4.6, 2.2, 0x6d4331, 0, 4.6, 0, 4, bha);
+  bhaRoof.rotation.y = Math.PI/4;
+  box(2.4, 2.7, 0.22, 0x5a4632, 0, 1.35, 2.56, 0, bha);                          // stor dør mod vandet
+  box(1.1, 1.1, 0.2, 0x9fd8f0, -2, 2.2, 2.56, 0, bha);                           // vinduer
+  box(1.1, 1.1, 0.2, 0x9fd8f0, 2, 2.2, 2.56, 0, bha);
+  spot(136, 84, 5);
+
+  // 4 lav-poly både fortøjede langs kajen (skrog + konisk stævn + mast), på skift side om kajen
+  function baad(t, off, farve){
+    var g = grp(px0 + ux*t + sx*off*1.9, 0, pz0 + uz*t + sz*off*1.9);
+    g.rotation.y = ryKaj;
+    box(2.8, 0.55, 1.25, farve, 0, 0.42, 0, 0, g);                               // skrog
+    var st = cone(0.62, 1.1, farve, 0, 0.42, 1.15, 6, g);                        // stævn
+    st.rotation.x = Math.PI/2;
+    cyl(0.05, 0.05, 2.2, 0x6d4331, 0, 1.6, -0.2, 6, g);                          // mast
+    box(0.85, 0.5, 0.06, 0xf5f0e0, 0.42, 2.2, -0.2, 0, g);                       // lite sejl
+  }
+  baad(0.38,  1, 0xf2f2ec);   // hvid
+  baad(0.55, -1, 0xc0392b);   // rød
+  baad(0.70,  1, 0x2e6db4);   // blå
+  baad(0.85, -1, 0xf0c33c);   // gul
+
+  // grusplads 10x8 ved (140,82) med 2 lygtepæle + 2 bænke
+  noShadow(box(10, 0.1, 8, 0xcfc4ae, 140, 0.05, 82));
+  lygte(136.5, 79.5);
+  lygte(143.5, 84.5);
+  baenk(138.2, 0, 84.6, 0.7);       // vender mod kajen/vandet
+  baenk(141.8, 0, 79.4, -2.4);
+  spot(140, 82, 6);
+
+  // grusstier fra pladsen til Marinavej-ender (150,78) og til den eksisterende søsti (166,85)
+  sti([[140,82], [150,78]], 3);
+  sti([[140,82], [152,81], [166,85]], 3);
+
+  // =====================================================================
+  // (2) KRAFTSTATION 'Hermes Kraft' (-80,-88)
+  // =====================================================================
+  // hovedhal 12x8, h 6, mursten, valmet tag
+  box(12, 6, 8, 0xb0563f, -80, 3, -88);
+  var kRoof = cone(9, 2.6, 0x503830, -80, 7.3, -88, 4);
+  kRoof.rotation.y = Math.PI/4;
+  box(3.6, 3.6, 0.25, 0x4a3527, -73.88, 1.8, -88);                                // stor skuffedør (østvæg)
+  noShadow(box(0.12, 0.12, 4.6, 0x2a2a2e, -73.8, 3.85, -88));                     // skinnerel
+  box(1.4, 1.4, 0.2, 0x9fd8f0, -73.9, 4.6, -90.8);                                // vindue
+  box(1.4, 1.4, 0.2, 0x9fd8f0, -73.9, 4.6, -85.2);
+  spot(-80, -88, 9);
+
+  // 2 runde skorstenes med langsom røgstift (genskab togrøgs-mønsteret fra mod_town)
+  var røg = [[], []];
+  var skor = [[-83, -90], [-83, -86]];
+  for (var ci = 0; ci < 2; ci++){
+    var k = skor[ci][0], kz = skor[ci][1];
+    cyl(1.2, 1.5, 14, 0x7a4030, k, 9, kz, 8);
+    cyl(1.35, 1.35, 0.5, 0x503830, k, 15.9, kz, 8);                               // krave top
+    var rg = grp(k, 0, kz);
+    for (var pi = 0; pi < 5; pi++){
+      var pm = new T.MeshLambertMaterial({color: 0xd8d8d8, transparent: true, opacity: 0.65});
+      var puff = sph(0.75, pm, 0, 16.6, 0, 8, rg);
+      noShadow(puff);
+      røg[ci].push(puff);
+    }
+  }
+  addTick(function(t){
+    for (var c2 = 0; c2 < 2; c2++){
+      for (var k2 = 0; k2 < 5; k2++){
+        var ph = ((t * 0.55 + k2 * 0.9 + c2 * 0.45) % 4.5) / 4.5;                 // langsom, blød cyklus
+        var pf = røg[c2][k2];
+        pf.position.y = 16.6 + ph * 7;
+        pf.position.x = ph * 1.8;                                                 // driver med "vinden"
+        var sc = 0.5 + ph * 1.7;
+        pf.scale.set(sc, sc, sc);
+        pf.material.opacity = 0.65 * (1 - ph);                                    // falmer opad
+      }
+    }
+  });
+
+  // vandindtag: vandret cyl-rør fra halens vestvæg mod floden ≈(-98,-88)
+  var rør = cyl(0.4, 0.4, 13.5, 0x777d82, -92, 0.85, -88, 8);
+  rør.rotation.z = Math.PI/2;
+  box(1.0, 1.0, 1.0, 0x5a6570, -98.3, 0.7, -88);                                  // indtagshoved i floden
+  box(0.15, 0.85, 0.15, 0x5a6570, -95, 0.42, -88);                                // støttebuer
+  box(0.15, 0.85, 0.15, 0x5a6570, -90, 0.42, -88);
+
+  // 2 gittermaster (tynde bokse) + gerade kabelstripper mellem hinanden og til hallen
+  function master(x, z){
+    var g = grp(x, 0, z);
+    box(0.22, 12, 0.22, 0x555b60, -0.85, 6, 0, 0, g);
+    box(0.22, 12, 0.22, 0x555b60, 0.85, 6, 0, 0, g);
+    var hb;
+    for (hb = 2; hb <= 11; hb += 3) box(1.9, 0.14, 0.14, 0x555b60, 0, hb, 0, 0, g);   // spropper
+    box(0.16, 0.16, 2.8, 0x555b60, 0, 11.55, 0, 0, g);                             // tværarm langs z
+    spot(x, z, 2);
+  }
+  master(-70, -82);
+  master(-70, -94);
+  kabel(-70, 11.5, -80.6, -70, 11.5, -95.4);      // mast – mast
+  kabel(-70, 11.5, -83.4, -76.5, 7.6, -88);       // mast – hal
+  kabel(-70, 11.5, -92.6, -76.5, 7.6, -88);
+
+  // grusård + canvas-skilt 'Hermes Kraft' på fronten, vendt mod Elværksvej-ender (-76.5,-90)
+  noShadow(box(11, 0.08, 14, 0xcfc4ae, -70, 0.05, -88));
+  spot(-70, -88, 7);
+  sti([[-74, -88], [-76.5, -90]], 3);
+  var kcv = document.createElement('canvas'); kcv.width = 256; kcv.height = 64;
+  var kc = kcv.getContext('2d');
+  kc.fillStyle = '#503830'; kc.fillRect(0, 0, 256, 64);
+  kc.strokeStyle = '#d8cfa8'; kc.lineWidth = 4; kc.strokeRect(4, 4, 248, 56);
+  kc.fillStyle = '#ffffff'; kc.font = 'bold 28px sans-serif';
+  kc.textAlign = 'center'; kc.textBaseline = 'middle';
+  kc.fillText('Hermes Kraft', 128, 34);
+  var kskilt = new T.Mesh(new T.PlaneGeometry(6, 1.5),
+                          new T.MeshBasicMaterial({ map: new T.CanvasTexture(kcv) }));
+  kskilt.position.set(-73.86, 4.4, -88);
+  kskilt.rotation.y = Math.PI/2;                  // vender østpå, mod Elværksvej-ender
+  S.add(kskilt);
+
+  // =====================================================================
+  // (3) BOLIGKVARTERET 'SYDTANG' langs Boligvej (x=0, z -70..-110; vejen anlægges af bygger A)
+  // =====================================================================
+  // sidegade: asfalt bredde 5, z=-95, x -30..30, grenende til Boligvej
+  noShadow(box(60, 0.12, 5, 0x3d3d42, 0, 0.06, -95));
+
+  // 10 huse i 2 rader på x≈±13 (nord-par og syd-triple, så sidevejen er fri)
+  var vaegge = [0xf2e8d8, 0xe8d0b0, 0xdcc8a8, 0xf5ead2, 0xe2d2b4, 0xead9c0];
+  var tage   = [0x8a3b32, 0x6d4331, 0xb0563f, 0x7a4a38];
+  var zRække = [-84, -88.5, -101, -106, -110];
+  for (var zi = 0; zi < zRække.length; zi++){
+    var zz = zRække[zi];
+    hus( 13, zz, -Math.PI/2 + (rnd()-0.5)*0.25, vaegge[zi % vaegge.length], tage[zi % tage.length]);
+    hus(-13, zz,  Math.PI/2 + (rnd()-0.5)*0.25, vaegge[(zi+3) % vaegge.length], tage[(zi+1) % tage.length]);
+    hegn( 13, zz, -1);                            // åbning mod vejen (mod x=0)
+    hegn(-13, zz,  1);
+  }
+
+  // skole (28,-102): 14x10, h 8, lysegrå, rødt tag, flagstang + flag
+  box(14, 8, 10, 0xd9d2c4, 28, 4, -102);
+  var sRoof = cone(10.6, 3, 0xb0563f, 28, 9.5, -102, 4);
+  sRoof.rotation.y = Math.PI/4;
+  box(2.6, 3.2, 0.25, 0x5a4632, 28, 1.6, -96.9);                                  // dør mod sidevejen
+  var sxw;
+  for (sxw = 0; sxw < 4; sxw++){
+    box(1.5, 1.5, 0.2, 0x9fd8f0, 23 + sxw*3.3, 5, -96.88);                        // vinduesrække
+  }
+  cyl(0.09, 0.09, 6.5, 0x8f8a80, 19.5, 3.25, -96.5, 6);                           // flagstang
+  box(1.5, 0.95, 0.08, 0xc0392b, 20.3, 5.9, -96.5);                               // flag
+  spot(28, -102, 9);
+
+  // grus skolegård + hegn + legeplads (sandkasse, klatrebox og svingsstolper)
+  noShadow(box(17, 0.08, 9, 0xcfc4ae, 28, 0.05, -111.5));
+  var gHegnC = 0x9a7b52;
+  box(0.12, 0.9, 9.5, gHegnC, 19.5, 0.45, -111.5);
+  box(0.12, 0.9, 9.5, gHegnC, 36.5, 0.45, -111.5);
+  box(17, 0.9, 0.12, gHegnC, 28, 0.45, -116);
+  box(7, 0.9, 0.12, gHegnC, 23, 0.45, -107);                                      // nordside med portabning
+  box(7, 0.9, 0.12, gHegnC, 33, 0.45, -107);
+  spot(28, -111.5, 9);
+  box(3, 0.35, 3, 0xd9c98e, 23.5, 0.18, -111);                                    // sandkasse
+  box(1.6, 1.2, 1.6, 0x2e8db4, 26.5, 0.6, -113.5);                                // klatrebox
+  box(0.14, 2.6, 0.14, 0xc0392b, 31, 1.3, -111.5);                                // svingsstolper
+  box(0.14, 2.6, 0.14, 0xc0392b, 33, 1.3, -111.5);
+  box(2.4, 0.12, 0.12, 0xc0392b, 32, 2.6, -111.5);                                // tværstang
+  var swi;
+  for (swi = 0; swi < 2; swi++){
+    var swx = 31.5 + swi;
+    box(0.05, 1.6, 0.05, 0x8f8a80, swx, 1.8, -111.5);                             // reb
+    box(0.45, 0.09, 0.3, 0x5a4632, swx, 1.0, -111.5);                             // sæde
+  }
+
+  // grønt rum (0,-114): græsplæne-patch, 1 bænk, 1 lygtepæl
+  noShadow(box(12, 0.1, 6.5, 0x8fd05e, 0, 0.05, -114.5));
+  baenk(3.2, 0, -113.6, -0.5);
+  lygte(-3, -115.5);
+  // grussti fra grønt rum til Sydtang-haltens sti (0,-112) → (0,-123)
+  sti([[0,-112], [0,-123]], 3);
+
+  // =====================================================================
+  // (4) VINDMØLLER på bakketoppen — kontrakt: center (-40,108), bundrør 20,
+  //     flad top r=6 på y=12; kegleflade y = 12*(20-d)/14 for 6≤d≤20
+  // =====================================================================
+  function vindmoelle(x, z, f, speed){
+    cyl(0.8, 1.4, 10, 0xf0ede4, x, 17, z, 8);                                     // tårn, base y=12
+    cone(1.15, 1.7, 0x6d4331, x, 22.75, z, 8);                                    // kappe
+    var g = grp(x + Math.sin(f)*1.35, 22.4, z + Math.cos(f)*1.35);                // akselhus foran kappen
+    g.rotation.y = f;
+    var hjul = new T.Group(); g.add(hjul);
+    sph(0.32, 0x503830, 0, 0, 0, 8, hjul);                                        // nav
+    var b;
+    for (b = 0; b < 4; b++){
+      var a = b * Math.PI/2;
+      var bl = box(0.34, 5.0, 0.1, 0xf7f3e6, Math.sin(a)*2.85, Math.cos(a)*2.85, 0.18, 0, hjul);
+      bl.rotation.z = -a;                                                         // 4 blade i kryds
+    }
+    addTick(function(t){ hjul.rotation.z = t * speed; });                         // lidt forskellige hastigheder
+    spot(x, z, 2.5);
+  }
+  vindmoelle(-43, 106, 0.6, 0.85);
+  vindmoelle(-38, 105.5, 2.3, 1.1);
+  vindmoelle(-41.5, 111, 4.1, 0.95);
+
+  // udsigtsplatform med rækværk + 2 bænke på skråningen (d≈11 fra center, over for vejen oppefra)
+  var plX = -30, plZ = 101.5, plY = 8.6;
+  cyl(2.2, 2.2, 0.3, 0x9a6b3f, plX, plY, plZ, 8);                                 // dæk
+  var pp;
+  for (pp = 0; pp < 4; pp++){
+    var pa = pp * Math.PI/2 + Math.PI/4;
+    var ppx = plX + Math.cos(pa)*1.8, ppz = plZ + Math.sin(pa)*1.8;
+    var surfY = 12 * (20 - Math.hypot(ppx + 40, ppz - 108)) / 14;                 // keglefladens y
+    var postH = plY - 0.15 - surfY;
+    if (postH > 0) cyl(0.12, 0.12, postH, 0x6d4331, ppx, surfY + postH/2, ppz, 6);
+  }
+  var rp;
+  for (rp = 0; rp < 8; rp++){
+    var ra = rp * Math.PI/4;
+    box(0.1, 0.95, 0.1, 0x6d4331, plX + Math.cos(ra)*2.05, plY + 0.6, plZ + Math.sin(ra)*2.05);
+  }
+  torus(2.05, 0.06, 0x6d4331, plX, plY + 1.05, plZ);                              // rækværkskinne
+  baenk(plX - 0.9, plY + 0.15, plZ - 0.3, 2.1);                                   // bænke på dækket
+  baenk(plX + 0.6, plY + 0.15, plZ + 0.9, 2.6);
+  spot(plX, plZ, 3);
+
+  // grussti fra ringvejen (-40,78) → (-40,88), derefter rampe op ad skråningen til toppen
+  noShadow(box(3, 0.08, 9.5, 0xcfc4ae, -40, 0.05, 83.75));                        // flad del
+  var vinkel = Math.atan2(12, 14);                                                // skråningens hældning
+  var zzz;
+  for (zzz = 88.7; zzz <= 102.0; zzz += 1.4){
+    var yy = 12 * (zzz - 88) / 14;                                                // y følger keglefladen
+    var rb = box(2.6, 0.16, 1.55, 0xcfc4ae, -40, yy + 0.09, zzz);
+    rb.rotation.x = -vinkel;
+  }
+  noShadow(box(2.6, 0.12, 1.6, 0xcfc4ae, -40, 12.06, 103.4));                     // flade brosten på toppen
+  noShadow(box(2.6, 0.12, 1.6, 0xcfc4ae, -40, 12.06, 105.0));
+  spot(-40, 108, 21);                                                             // ingen træer på den nye bakke
+}
+
+;
 function buildNature(){
+  // Vindmøllebakken (-40,108) pusher sit eget byggespot ALLERFØRST, så al træ-/sten-
+  // placering via blocked() automatisk holder sig væk fra bakken (r=23 dækker foden).
+  if (!window.__BUILD_SPOTS) window.__BUILD_SPOTS = [];
+  window.__BUILD_SPOTS.push({x: -40, z: 108, r: 23});
   var seed = 20261222;
   function rnd(){ seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
   var i, j;
@@ -1985,6 +2521,76 @@ function buildNature(){
     var rvM = cyl(rvW, rvW + 0.05, rvH, roerKola[i % roerKola.length],
                   LAKE[0] + Math.cos(rvA) * rvR, rvH / 2 + 0.08, LAKE[1] + Math.sin(rvA) * rvR, 5);
     rvM.rotation.z = (rnd() - 0.5) * 0.16;                       // let skæv — naturligt stand
+  }
+
+  // ---------- (20) vindmøllebakke (-40,108): bakke, sten, buske og blomster på skrånten ----------
+  // Bakken: cyl med top-radius 6 og bund-radius 20, højde 12 — flad top på y=12.
+  // 12 segmenter (undtagelsen for bakker) så den bliver glat. Spot'et er pushet i starten.
+  cyl(6, 20, 12, 0x86c453, -40, 6, 108, 12);
+  // Skrånten: højden ved radius rr er 12*(20-rr)/14 — sten og blomster lægges på den.
+  var mbSten = [[9, 30, 0x8a8578], [12, 95, 0x7d7870], [14, 160, 0x6b665d],
+                [11, 215, 0x8a8578], [16, 280, 0x7d7870], [13, 330, 0x8a8578]];
+  for (i = 0; i < mbSten.length; i++){
+    var msR = mbSten[i][0], msA = mbSten[i][1] * Math.PI / 180;
+    var msY = 12 * (20 - msR) / 14;
+    rock(0.8 + rnd() * 0.7, mbSten[i][2],
+         -40 + Math.cos(msA) * msR, msY - 0.2, 108 + Math.sin(msA) * msR, null);
+  }
+  // Fire buske i foden (lige uden for bundrøret r=20, men inden for spot'et r=23).
+  var mbBuske = [[60], [150], [250], [320]];
+  for (i = 0; i < mbBuske.length; i++){
+    var mbA = mbBuske[i][0] * Math.PI / 180;
+    var mbB = sph(1.2, 0x4a8a3c, -40 + Math.cos(mbA) * 22, 0.75, 108 + Math.sin(mbA) * 22, 7);
+    mbB.scale.y = 0.7;
+  }
+  // Nogle få blomster spredt ud over skrånten (røde og gule, som andre blomsterbelægninger).
+  var mbBlomst = [[8, 70, 0xd94b4b], [15, 130, 0xf2c14e], [10, 250, 0xd94b4b],
+                  [17, 300, 0xf2c14e], [7, 180, 0xd94b4b]];
+  for (i = 0; i < mbBlomst.length; i++){
+    var mfR = mbBlomst[i][0], mfA = mbBlomst[i][1] * Math.PI / 180;
+    sph(0.28, mbBlomst[i][2], -40 + Math.cos(mfA) * mfR,
+        12 * (20 - mfR) / 14 + 0.15, 108 + Math.sin(mfA) * mfR, 6);
+  }
+
+  // ---------- (21) rør ved marinaens brede (sydvest): to klaser nær (146,93) og (150,97) ----------
+  // Samme mønster som 19d) — tynde grønne cyl med let hældning — men med en brun spids
+  // (klattetop) ovenpå. Kajlinjen (142,88)→(162,106) holdes i afstand: alle rør ligger
+  // 3,3+ enheder fra linjen og på sandstrandringen (r≈38-40 fra søens center).
+  var mroerKola = [0x3e7d32, 0x4c8f3a, 0x5a9e46, 0x6fae4e];
+  var mroerPos = [[144.4,96.6],[144.0,96.2],[144.7,96.4],[143.6,95.7],
+                  [150.3,90.9],[150.0,90.4],[150.9,91.2],[151.2,91.8]];
+  for (i = 0; i < mroerPos.length; i++){
+    var mrH = 1.8 + rnd() * 0.5;                                  // højde ≈2
+    var mrW = 0.09 + rnd() * 0.05;                                // tynde
+    var mrM = cyl(mrW, mrW + 0.04, mrH, mroerKola[i % mroerKola.length],
+                  mroerPos[i][0], mrH / 2 + 0.08, mroerPos[i][1], 5);
+    mrM.rotation.z = (rnd() - 0.5) * 0.16;                        // let skæv stand
+    sph(0.16, 0x6b4a2f, mroerPos[i][0], mrH + 0.12, mroerPos[i][1], 6);  // brun spids
+  }
+
+  // ---------- (22) blomsterbed i det grønne rum (0,-114): ring af blomster + buske ----------
+  // Bygningerne i området pusher selv deres __BUILD_SPOTS, så her lægges kun naturen:
+  // en ring af små sfæriske blomster (rød/gul/hvid, r≈0.3) og tre lave buske lidt længere ud.
+  var fbKol = [0xd94b4b, 0xf2c14e, 0xf0f0e8];
+  for (i = 0; i < 18; i++){
+    var fbA = i / 18 * Math.PI * 2;
+    sph(0.3, fbKol[i % 3], Math.cos(fbA) * 5, 0.3, -114 + Math.sin(fbA) * 5, 6);
+  }
+  var fbBuske = [[20], [140], [260]];
+  for (i = 0; i < fbBuske.length; i++){
+    var fbB = sph(1.1, 0x4a8a3c, Math.cos(fbBuske[i][0] * Math.PI / 180) * 8,
+                  0.7, -114 + Math.sin(fbBuske[i][0] * Math.PI / 180) * 8, 7);
+    fbB.scale.y = 0.7;
+  }
+
+  // ---------- (23) buske ved kraftstationen (-80,-88): ring r 11,5 uden for bygningens r=10 ----------
+  // Fire buske i en ring om center; vinklerne er valgt så buskene ikke rammer
+  // togbanen (TRACK_R=130) — alle ligger 107-116 fra origo, inde for skinneringen.
+  var ksBuske = [[30], [80], [120], [340]];
+  for (i = 0; i < ksBuske.length; i++){
+    var ksA = ksBuske[i][0] * Math.PI / 180;
+    var ksB = sph(1.3, 0x4a8a3c, -80 + Math.cos(ksA) * 11.5, 0.8, -88 + Math.sin(ksA) * 11.5, 7);
+    ksB.scale.y = 0.7;
   }
 }
 ;
