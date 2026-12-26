@@ -180,6 +180,7 @@ var PEAKS = [
 var TUNNEL_HILL = [122, 0, 30, 55];   // bakke med tunnel, øst for byen
 var LAKE = [170, 125, 38];
 var SMALL_LAKE = [-125, -153, 13];       // ved vandfaldet — flodens kilde
+var SEA = [-180, 185, 58];               // hav i NV-hjørnet ved grandskoven (v18c)
 var FARM = [-160, 40];
 var TRACK_R = 130;                     // rund togbane
 
@@ -670,6 +671,12 @@ function buildTown(){
   namePl.position.set(0, 4.7, 119.2); namePl.rotation.y = Math.PI; S.add(namePl);
   var namePl2 = new T.Mesh(new T.PlaneGeometry(7, 1.5), new T.MeshBasicMaterial({ map: new T.CanvasTexture(nameCv) }));
   namePl2.position.set(0, 4.7, 119.6); S.add(namePl2);                                            // også fra skinnesiden
+  // (v18c) navneskilt på tagkanten vendt mod skinnerne — stort nok til at ses fra toget
+  box(10, 2, 0.25, 0x2c3e50, 0, 6.7, 127.9);
+  var namePl3 = new T.Mesh(new T.PlaneGeometry(9.4, 1.7), new T.MeshBasicMaterial({ map: new T.CanvasTexture(nameCv) }));
+  namePl3.position.set(0, 6.7, 128.05); S.add(namePl3);                                             // mod skinnerne
+  var namePl4 = new T.Mesh(new T.PlaneGeometry(9.4, 1.7), new T.MeshBasicMaterial({ map: new T.CanvasTexture(nameCv) }));
+  namePl4.position.set(0, 6.7, 127.75); namePl4.rotation.y = Math.PI; S.add(namePl4);               // også mod byen
 
   // ---------- (10) tog: lokomotiv + 3 vogne, stopper ved stationen ----------
   var C = 2 * Math.PI * TRACK_R;
@@ -1651,16 +1658,13 @@ function buildNature(){
   }
 
   // ---------- (2) tunnelbakken (122,0) med portaler fra by-modulet ----------
-  // Terrasseret bakke: tre kegler i stigende grønne nuancer (base y=0, 22 og 38).
-  cone(TUNNEL_HILL[2], TUNNEL_HILL[3], 0x74a862, TUNNEL_HILL[0], TUNNEL_HILL[3]/2, TUNNEL_HILL[1], 12);
-  cone(20, 30, 0x7fb86a, TUNNEL_HILL[0], 37, TUNNEL_HILL[1], 12);
-  cone(11, 20, 0x8cc873, TUNNEL_HILL[0], 48, TUNNEL_HILL[1], 12);
-  // Overfladehøjde ved radius pr, så træer står på terrasserne og ikke inde i dem
+  // (v18c) tunnelbakken er en stor, rund græsbakke — en halvt synket kugle (r=30,
+  // centrum y=-7) giver en glat top på y=23 uden spids. thY() = kuglens overflade-
+  // højde ved radialafstand pr, så fyrrene står rigtigt på kuppen.
+  sph(30, 0x74a862, TUNNEL_HILL[0], -7, TUNNEL_HILL[1], 14);
   function thY(pr){
-    var y = TUNNEL_HILL[3] * (1 - pr / TUNNEL_HILL[2]);
-    if (pr < 20) y = Math.max(y, 22 + 30 * (1 - pr / 20));
-    if (pr < 11) y = Math.max(y, 38 + 20 * (1 - pr / 11));
-    return y;
+    var v = 900 - pr*pr;
+    return v > 0 ? -7 + Math.sqrt(v) : 0;
   }
   for (i = 0; i < 10; i++){
     var ha = rnd()*Math.PI*2, hr = TUNNEL_HILL[2] + 3 + rnd()*8;
@@ -1852,6 +1856,7 @@ function buildNature(){
     if (Math.abs(tr - TRACK_R) < 9) return true;                              // bane
     if (distToRiver(x, z) < 13) return true;                                  // flod
     if (Math.hypot(x-SMALL_LAKE[0], z-SMALL_LAKE[1]) < SMALL_LAKE[2]+9) return true; // lille soe
+    if (Math.hypot(x-SEA[0], z-SEA[1]) < SEA[2]+6) return true;                  // hav og strand (v18c)
     if (Math.hypot(x-LAKE[0], z-LAKE[1]) < LAKE[2]+10) return true;           // sø
     if (Math.hypot(x-FARM[0], z-FARM[1]) < 42) return true;                   // gård
     if (Math.hypot(x-TUNNEL_HILL[0], z-TUNNEL_HILL[1]) < TUNNEL_HILL[2]+8) return true;
@@ -1866,16 +1871,17 @@ function buildNature(){
     }
     return false;
   }
-  for (i = 0; i < 100; i++){
+  // (v18c) Træerne er 3× større og fyrskoven tættere (150 i NV + 30 spredte).
+  for (i = 0; i < 150; i++){
     var tx = -210 + rnd()*130, tz = 90 + rnd()*140;
-    if (!blocked(tx, tz)) pine(tx, tz, 0.8 + rnd()*0.7);
+    if (!blocked(tx, tz)) pine(tx, tz, (0.8 + rnd()*0.7) * 3);
   }
   var placed = 0; tries = 0;
   while (placed < 30 && tries < 800){
     tries++;
     var x = -260 + rnd()*520, z = -260 + rnd()*520;
     if (blocked(x, z)) continue;
-    pine(x, z, 0.9 + rnd()*0.6);
+    pine(x, z, (0.9 + rnd()*0.6) * 3);
     placed++;
   }
 
@@ -1924,13 +1930,19 @@ function buildNature(){
   // ---------- (10) fugle i 3 flokke ----------
   function makeFlock(cx, cy, cz, R, sp){
     var birds = [];
-    for (var k = 0; k < 6; k++){
+    // (v18c) Én fælles, mere detaljeret fugle-model i alle flokke: krop, hoved,
+    // næb, hale og to vinger — 8 ens fugle pr. flokke.
+    for (var k = 0; k < 8; k++){
       var bg = grp(0, 0, 0);
       bg.userData.noShadow = true;
-      box(1.7, 0.5, 0.9, 0x2b2b2b, 0, 0, 0, 0, bg);
-      var wl = box(2.4, 0.1, 0.7, 0x3a3a3a, -1.4, 0.1, 0, 0, bg);
-      var wr = box(2.4, 0.1, 0.7, 0x3a3a3a, 1.4, 0.1, 0, 0, bg);
-      birds.push({g: bg, wl: wl, wr: wr, a0: k*(Math.PI/3), ph: rnd()*6.28});
+      box(1.4, 0.5, 0.6, 0x2b2b2b, 0, 0, 0, 0, bg);                            // krop
+      var hd = sph(0.32, 0x232323, 0, 0.28, 0.62, 6); bg.add(hd);              // hoved
+      var nb = cone(0.11, 0.4, 0xe8a33d, 0, 0.26, 0.95, 4);                    // næb
+      nb.rotation.x = Math.PI/2; bg.add(nb);
+      box(0.55, 0.07, 0.6, 0x232323, 0, 0.12, -0.75, 0, bg);                   // hale
+      var wl = box(2.0, 0.08, 0.62, 0x3a3a3a, -1.1, 0.12, 0, 0, bg);           // vinger
+      var wr = box(2.0, 0.08, 0.62, 0x3a3a3a, 1.1, 0.12, 0, 0, bg);
+      birds.push({g: bg, wl: wl, wr: wr, a0: k*(Math.PI/4), ph: rnd()*6.28});
     }
     addTick(function(t){
       for (var m = 0; m < birds.length; m++){
@@ -1969,7 +1981,7 @@ function buildNature(){
     tries++;
     var lx = -250 + rnd()*500, lz = -250 + rnd()*500;
     if (blocked(lx, lz)) continue;
-    broadleaf(lx, lz, 0.85 + rnd()*0.5);
+    broadleaf(lx, lz, (0.85 + rnd()*0.5) * 3);                          // v18c: 3× større
     leafTrees.push([lx, lz]);
     lt++;
   }
@@ -2119,20 +2131,21 @@ function buildNature(){
   noShadow(box(2.2, 0.55, 0.14, 0x9a6b3f, 202, 0.85, -135.55));  // bænkens ryglæn
 
   // (A) skoven: 95 løvtrær (eg og bøg) blanding via rnd() — større område bag slottet
+  // (v18c) skoven er 3× større i højden og tættere: 140 træer
   var forestCount = 0, forestTries = 0;
-  while (forestCount < 95 && forestTries < 6000){
+  while (forestCount < 140 && forestTries < 9000){
     forestTries++;
     var ftx = 138 + rnd()*107, ftz = -195 + rnd()*187;            // x 138-245, z -195 til -8
     if (blocked(ftx, ftz)) continue;                             // holder veje, vand, slot m.v. på afstand
     if (distToPath(ftx, ftz) < 3.5) continue;                    // træer holder sig fra stien
-    var fth = 3 + rnd()*6;                                       // totalhøjde 3-9 enheder
+    var fth = 9 + rnd()*18;                                       // v18c: 3× totalhøjde 9-27
     var ftrunk = fth * 0.45;
-    cyl(0.5, 0.7, ftrunk, 0x6d4c2f, ftx, ftrunk/2, ftz, 6);      // stamme
+    cyl(1.1, 1.5, ftrunk, 0x6d4c2f, ftx, ftrunk/2, ftz, 6);      // stamme (v18c: tykkere)
     if (rnd() < 0.55){
       // eg: 2-3 overlappende, brede og runde kroner
       var oakN = 2 + (rnd() < 0.5 ? 1 : 0);
       for (j = 0; j < oakN; j++){
-        var oakR = 2.2 + rnd()*1.6;
+        var oakR = (2.2 + rnd()*1.6) * 2.2;                       // v18c: større krone
         var oakM = sph(oakR, 0x3e7d32, ftx + (rnd()-0.5)*1.2, ftrunk + oakR*0.55 + j*0.4, ftz + (rnd()-0.5)*1.2, 7);
         oakM.scale.y = 0.85;                                     // trykket krone = bred og rund
         canopies.push({x: oakM.position.x, y: oakM.position.y, z: oakM.position.z, r: oakR});
@@ -2142,7 +2155,7 @@ function buildNature(){
       var beechCol = rnd() < 0.5 ? 0x6fb85a : 0x5aa64a;
       var beechN = 1 + (rnd() < 0.5 ? 1 : 0);
       for (j = 0; j < beechN; j++){
-        var beechR = 1.4 + rnd()*0.9;
+        var beechR = (1.4 + rnd()*0.9) * 2.2;                     // v18c: større krone
         var beechM = sph(beechR, beechCol, ftx + (rnd()-0.5)*0.8, ftrunk + beechR*1.0 + j*0.8, ftz + (rnd()-0.5)*0.8, 7);
         beechM.scale.y = 1.2;                                    // aflang, opret krone
         canopies.push({x: beechM.position.x, y: beechM.position.y, z: beechM.position.z, r: beechR});
@@ -2624,6 +2637,103 @@ function buildNature(){
     var ksB = sph(1.3, 0x4a8a3c, -80 + Math.cos(ksA) * 11.5, 0.8, -88 + Math.sin(ksA) * 11.5, 7);
     ksB.scale.y = 0.7;
   }
+
+  // ---------- (24) hav og stor sandstrand i NV-hjørnet ved grandskoven (v18c) ----------
+  // Havet: cylinderflade r=58 centreret (-180,185). Strand: sand langs østkysten
+  // (mod byen). 5 sejlbåde der bølger, brygge, parasoller og "Hermes Bad"-station
+  // med parkering. Vejen løber fra ringvejen (L-form) til stationen.
+  noShadow(cyl(SEA[2], SEA[2], 0.1, 0x3f7fbf, SEA[0], 0.05, SEA[1], 24));
+  // Bølgestriber — lyseblå smalle boxer
+  var bvl = [[-160,165,22],[-195,205,26],[-150,210,18],[-210,160,20]];
+  for (i = 0; i < bvl.length; i++){
+    noShadow(box(bvl[i][2], 0.04, 0.8, 0x7fb2e5, bvl[i][0], 0.12, bvl[i][1], 0.4));
+  }
+  // Sandstrand langs den østlige kyst (tre roterede sand-flader)
+  var strand = [[-116,152,24,10,0.5],[-114,180,22,12,0.35],[-118,208,20,10,0.6]];
+  for (i = 0; i < strand.length; i++){
+    noShadow(box(strand[i][2], 0.1, strand[i][3], 0xe8d9a8, strand[i][0], 0.07, strand[i][1], strand[i][4]));
+  }
+  // Parasoller + helklæder på stranden
+  var para = [[-120,154,0xd8342c],[-116,182,0x2e6db4],[-122,208,0xf2c53d]];
+  for (i = 0; i < para.length; i++){
+    cyl(0.08, 0.08, 2.2, 0x8a8f98, para[i][0], 1.1, para[i][1], 6);
+    cone(1.5, 0.7, para[i][2], para[i][0], 2.4, para[i][1], 8);
+    noShadow(box(1.8, 0.05, 0.9, 0xe86aa6, para[i][0]+2, 0.12, para[i][1]+1.5, 0.3));
+  }
+  // Sejlbåde (5): skrog + dæk i skrogfarve + mast + to flade kegle-sejl; bølger let
+  var boats = [];
+  var bPos = [[-165,175],[-185,150],[-200,195],[-160,215],[-190,225]];
+  var bCol = [0xd8342c, 0x2e6db4, 0xffffff, 0x3aa655, 0xe8a33d];
+  for (i = 0; i < bPos.length; i++){
+    var sg = grp(bPos[i][0], 0.1, bPos[i][1]); S.add(sg);
+    box(4.2, 0.9, 1.7, 0xf5f2ea, 0, 0.45, 0, 0, sg);                            // skrog
+    box(3.4, 0.25, 1.3, bCol[i], 0, 0.95, 0, 0, sg);                            // dæk
+    cyl(0.07, 0.07, 5.2, 0x8a6a45, 0, 3.4, 0, 6, sg);                           // mast
+    var sl = cone(1.6, 3.6, 0xfaf6ee, 0, 3.3, 0, 3); sl.scale.z = 0.12;
+    sl.position.set(0.5, 3.3, 0); sg.add(sl);                                   // stor sejl
+    var fs = cone(0.9, 2.4, bCol[i], 0, 2.6, 0, 3); fs.scale.z = 0.12;
+    fs.position.set(-0.9, 2.6, 0); sg.add(fs);                                  // fock i skrogfarve
+    boats.push(sg);
+  }
+  addTick(function(t){
+    for (var m = 0; m < boats.length; m++){
+      boats[m].position.y = 0.1 + Math.sin(t*1.2 + m*1.7)*0.12;                 // bølger op og ned
+      boats[m].rotation.z = Math.sin(t*0.9 + m)*0.05;                           // let hældning
+      boats[m].rotation.y = m*1.3 + Math.sin(t*0.2 + m)*0.1;                    // langsom drejning
+    }
+  });
+  // Brygge: træbro vest ud over vandet + to rep-stolper
+  box(16, 0.3, 3, 0x9a7b52, -124, 0.35, 180);
+  cyl(0.12, 0.12, 1.2, 0x6b4a2f, -130, 0.7, 180, 6);
+  cyl(0.12, 0.12, 1.2, 0x6b4a2f, -120, 0.7, 180, 6);
+  // "Hermes Bad"-station: bygning med rødt tag, dør og vinduer mod stranden,
+  // perron, parkering og dobbeltsidet navneskilt.
+  box(9, 4, 7, 0xf2e8d8, -132, 2, 148);
+  var badRoof = cone(7.2, 2.6, 0x8a3b32, -132, 5.3, 148, 4); badRoof.rotation.y = Math.PI/4;
+  box(1.6, 2.6, 0.2, 0x4a3527, -132, 1.3, 151.6);                                // dør mod stranden
+  var badWin = mat(0x9fd8f0); badWin.emissive = new T.Color(0x6fb8d8); badWin.emissiveIntensity = 0.3;
+  box(1.4, 1.4, 0.2, badWin, -134.5, 2.4, 151.6);
+  box(1.4, 1.4, 0.2, badWin, -129.5, 2.4, 151.6);
+  box(14, 0.3, 4, 0xcfc9bd, -132, 0.15, 155);                                    // perron
+  noShadow(box(12, 0.1, 8, 0x555a60, -140, 0.06, 132));                          // parkering
+  var pkLinje = [-144, -140, -136];
+  for (i = 0; i < pkLinje.length; i++){
+    noShadow(box(0.15, 0.05, 6, 0xf0f0f0, pkLinje[i], 0.13, 132));               // malede parkeringsstreger
+  }
+  var badCv = document.createElement('canvas'); badCv.width = 256; badCv.height = 64;
+  var bc = badCv.getContext('2d');
+  bc.fillStyle = '#2c3e50'; bc.fillRect(0, 0, 256, 64);
+  bc.strokeStyle = '#d8cfa8'; bc.lineWidth = 4; bc.strokeRect(4, 4, 248, 56);
+  bc.fillStyle = '#ffffff'; bc.font = 'bold 30px sans-serif';
+  bc.textAlign = 'center'; bc.textBaseline = 'middle';
+  bc.fillText('Hermes Bad', 128, 34);
+  var badPlA = new T.Mesh(new T.PlaneGeometry(5.5, 1.3), new T.MeshBasicMaterial({ map: new T.CanvasTexture(badCv) }));
+  badPlA.position.set(-132, 3.3, 151.75); S.add(badPlA);                          // skilt mod stranden
+  var badPlB = new T.Mesh(new T.PlaneGeometry(5.5, 1.3), new T.MeshBasicMaterial({ map: new T.CanvasTexture(badCv) }));
+  badPlB.position.set(-132, 3.3, 144.25); badPlB.rotation.y = Math.PI; S.add(badPlB);  // mod vejen
+  // Vej i L-form: nordpå fra ringvejen (-52,75) til (-52,137), vestpå til (-132,140),
+  // plus midterstrib og overgangsmærkning hvor vejen krydser skinnerne.
+  box(8, 0.12, 62, 0x555a60, -52, 0.06, 106);
+  box(80, 0.12, 8, 0x555a60, -92, 0.06, 140);
+  var badStrib = [82, 94, 106, 118, 130];
+  for (i = 0; i < badStrib.length; i++){
+    noShadow(box(0.3, 0.05, 3, 0xf0f0f0, -52, 0.13, badStrib[i]));
+  }
+  var badStribB = [-70, -86, -102, -118];
+  for (i = 0; i < badStribB.length; i++){
+    noShadow(box(3, 0.05, 0.3, 0xf0f0f0, badStribB[i], 0.13, 140));
+  }
+  // Jernbaneovergang: hvide striber på skinnerne hvor vejenA krydser (ca. z=119)
+  var voLinje = [-54.5, -52, -49.5];
+  for (i = 0; i < voLinje.length; i++){
+    noShadow(box(0.5, 0.06, 3.4, 0xf0f0f0, voLinje[i], 0.4, 119.1));
+  }
+  // Træer/planter skal holde sig fra vejen, stationen og parkeringen
+  __BUILD_SPOTS.push({x:-52, z:90, r:12});
+  __BUILD_SPOTS.push({x:-52, z:122, r:12});
+  __BUILD_SPOTS.push({x:-75, z:140, r:14});
+  __BUILD_SPOTS.push({x:-112, z:140, r:14});
+  __BUILD_SPOTS.push({x:-134, z:140, r:16});
 }
 ;
 function buildLife(){
