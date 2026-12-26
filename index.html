@@ -114,20 +114,38 @@ var solMesh, solGlode;
     'display:flex;flex-direction:column;box-shadow:-4px 0 18px rgba(0,0,0,.45)';
   document.body.appendChild(tav);
 
+  // gør koordinater som (142,88) til klikbare links, der flyver kameraet hertil
+  function linkKoord(s){
+    return String(s).replace(/\((-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\)/g, function(m, a, b){
+      return '<a class="ift-koord" data-x="' + a + '" data-z="' + b + '" title="Flyt kamera hertil" ' +
+        'style="color:#7fd4ff;text-decoration:underline dotted;cursor:pointer;font-weight:600">' + m + '</a>';
+    });
+  }
   function render(){
     var ch = window.__CHANGES__ || [];
     var h = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.18)">' +
       '<b style="font-size:15px">Hermes-town &mdash; seneste &aelig;ndringer</b>' +
       '<button id="ift-luk" style="background:none;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;font:13px system-ui">Luk &#10005;</button></div>' +
+      '<div style="opacity:.65;font-size:12px;padding:6px 14px 0">Klik p&aring; en koordinat for at flyve kameraet hertil</div>' +
       '<div style="overflow:auto;padding:10px 14px 16px">';
     if (!ch.length) h += '<p style="opacity:.7">Endnu ingen &aelig;ndringer registreret.</p>';
     for (var i = 0; i < ch.length; i++){
       h += '<div style="margin-bottom:14px"><div style="font-weight:600;color:#ffd766;margin-bottom:4px">' + ch[i].dato + '</div><ul style="margin:0;padding-left:18px">';
-      for (var j = 0; j < ch[i].punkter.length; j++) h += '<li style="margin:3px 0;line-height:1.35">' + ch[i].punkter[j] + '</li>';
+      for (var j = 0; j < ch[i].punkter.length; j++) h += '<li style="margin:3px 0;line-height:1.35">' + linkKoord(ch[i].punkter[j]) + '</li>';
       h += '</ul></div>';
     }
     tav.innerHTML = h + '</div>';
     document.getElementById('ift-luk').onclick = function(){ tav.style.transform = 'translateX(105%)'; };
+    // klik på et koordinat-link: flyt kameraet blødt til stedet (camT lerper i loopet)
+    var links = tav.querySelectorAll('.ift-koord');
+    for (var q = 0; q < links.length; q++){
+      links[q].onclick = function(){
+        camT.tx = parseFloat(this.getAttribute('data-x'));
+        camT.tz = parseFloat(this.getAttribute('data-z'));
+        camT.ty = 4; camT.dist = 55; camT.ph = 1.05;
+        clampCam();
+      };
+    }
   }
   function aabne(){ render(); tav.style.transform = 'translateX(0)'; }
   window.__aabneInfo = aabne;
@@ -257,6 +275,7 @@ function addTick(f){ tickFns.push(f); }
 
 // ===== byg =====
 buildTown();
+if (typeof buildLandmarks === 'function') buildLandmarks();
 buildNature();
 buildLife();
 
