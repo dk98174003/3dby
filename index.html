@@ -18,7 +18,7 @@ canvas{display:block}
 <canvas id="c"></canvas>
 <div id="title">3D By &mdash; træk: drej &middot; shift+træk: pan &middot; scroll: zoom &middot; klik p&aring; solen: nyheder</div>
 <div id="hud"></div>
-<script>window.__CHANGES__ = [{"dato": "2026-12-27 (eftermiddag, v21)", "punkter": ["Torv: farverig lyskæde langs café-siden, 2 caféborde med stole, frugt ved kiosken og 3 animerede bølgeringe i fontænen", "Station: 3 rejsende med kufferter, bagagevogn og 4 varme perronlamper", "Tunnelbakke: udsigtspunkt med rund platform, bænk og vugende flag, 6 flankesten samt instancerede grøntuer og blomster", "Optimering: statisk batching af identiske geometri/materiale-par; stateful tog/bil/sky/vand markeres eksplicit og køres ikke tørt; browserprobe viste 2073 draw calls mod baseline 4101, 289 batches og ingen JavaScript-fejl", "Probe: {\"cap\":[], \"hasGame\":true}; animationsprobe bekræftede dynamiske objekter efter 45 frames"]}, {"dato": "2026-12-27 (nat, v20)", "punkter": ["Torv: 2 nye markedsboder med skråt stribede tag (rød/hvid på (27,20), blå/hvid på (27,12)) i det tomme sydvest-parti", "Torv: 3 små ænder i fontænens kar (37.8,26.5)/(32.3,26.7)/(34.5,21.8), vendt i hver sin retning", "Station: gul sikkerhedslinje langs hele perronkanten ved skinnerne + billetautomat (grå boks med mørk skærm) ved indgangsdøren (24.6,118.4)", "Busstop: blåt busstopsskilt på stang (8.6,119.3) ved den eksisterende bænk", "Gård (-160,40): vandredning til dyrene — trækasse med blå vandflade og jernbånd (-152,34)", "Tunnelbakke: 6 sten i buet kant ved foden (undgår portalerne) + 3 runde buske på kuppens nøgne flanker i forskellige højder", "Store sø: rødt og blåt strandklæde + gul strandbold på den tomme sydlige sandstrandring (r≈39-40, på sandet ikke i vandet)", "Floden: 4 rørklaser langs midterpartiet (inde i det grunde ved østbredden, uden for skinneringen) + 2 sten i vandet", "Lille sø: 5 åkande/liljeblade som flade grønne skiver + 1 hvid blomst på det største blad", "Bjergfod: 6 fyrretræer (x=28-66, z=-153..-161) som blød overgang fra byens sydkant til bjergkæden", "Probe: {\"cap\":[], \"hasGame\":true} + scene-graph-tjek bekræfter alle 10 elementer. Publiceret til 3dby-repoet (779233 bytes live)."]}, {"dato": "2026-12-26 (aften, v19 — feedback: hav/strand, træer, fugle, bakke, skilt)", "punkter": ["Hav og stor sandstrand i NV-hjørnet ved grandskoven: havflade r=58 (-180,185), 3 sandstrand-partier, 3 parasoller med helklæder, 5 sejlbåde (skrog, dæk, mast, stort sejl + i skrogfarve) der bølger og drejer sig langsomt, brygge med rep-stolper", "\"Hermes Bad\"-station ved stranden: bygning med rødt tag, dør og vinduer mod stranden, perron, parkering med malede streger og dobbeltsidet \"Hermes Bad\"-skilt (mod strand og vej)", "Fin vej til badet: L-formet asfaltvej fra ringvejen (-52,75) nordpå og vestpå til stationen (-132,140) med midterstriber og jernbaneovergang ved skinnerne; byggespots så naturen ikke vokser i vejen", "Tunnelbakken ombygget til stor, rund græsbakke: halvt synket kugle (r=30) i stedet for tre kegler — ingen spids, glat grønt tag; fyrrene følger kuglens overflade via thY()", "Træerne 3× større: fyrskoven 150 stk. i NV + 30 spredte, løvskoven bag slottet 140 stk. med højere stammer og bredere kroner; løvtræerne blandet blandt fyrrene også 3×", "Fugleflokkene: én fælles mere detaljeret fugle-model (krop, hoved, orange næb, hale, to vinger) i alle tre flokke, 8 fugle pr. flokke", "Navneskilt \"Hermes-town\" på stations tagkant vendt mod skinnerne (10×2) — synligt fra toget; stadig også fra perronen og bysiden", "Krone-afstand: træer holdt 10 enheder væk fra alle bygningsspot (ikke kun 2), så 3×-kroner ikke hænger op over huse, skole og boligkvarter", "Trætetthed: min-afstand 14 (løvskov bag slottet) og 15 (fyrskov) mellem træerne + større skovarealer — skovene står ikke længere for tæt sammen", "Sejlbådene sejler nu rundt i havet i cirkulære baner (med kurs, bølger og hældning) — som folk og dyr andre steder", "Badegæster på stranden: 3 der solbader, 3 der går/vipper og 2 der bader og driver langs kysten", "Probe: {\"cap\":[], \"hasGame\":true}. Publiceret til 3dby-repoet."]}, {"dato": "2026-12-26 (aften, v18 — feedback: veje, parkering, bakker, tog, skilte)", "punkter": ["Vejkrydsningerne ryddet: Elværksvej og Boligvej starter nu præcist ved ringvejens ydre kant — ingen fortov/kantsten skævt igennem asfalten, og zebraerne i selve ringvejen er fjernet; Marinavej starter fladt ved ringvejen (ingen asfalt-over-asfalt-flimmer)", "Havnevej: ny asfaltvej fra slotvejen (102,-42) til Østport-parkeringen (102,-98) med midterstriber, fortov, kantsten og niveauovergang hvor den krydser skinnerne (102,-80.6) med X-markering og 2 advarselslygter", "Parkeringspladser nu forbundet med veje: boligkvarter-parkeringen har grussti til Boligvejs-end (12.5,-113.5), Sydtang-parkeringen rører holdestien, Østport-parkeringen ligger ved Havnevej med ny kort sti til perronen", "Tunnelbakken (122,0) er nu terrasseret: tre kegler i stigende grønne nuancer, 7 fyr paa skraaningerne paa forskellige hoejder og 10 sten i foden", "Vindmøllerne flyttet ud af byen: bakken (-40,108) → (-60,172) uden for skinneringen; møller, udsigtsplatform, grussti og brosten fulgt med; stien får niveauovergang ved skinnerne (-60,115.3) og byggespots saa naturen ikke vokser i den", "Toget standser nu ved alle tre stop: Hermes-town station, Sydtang og Østport — rutevislingen er udvidet med stopIndex", "Skilte vendes begge veje: \"Hermes-town\" på stationen og navneskiltene på Sydtang- og Østport-halterne er nu også fra begge perronsider (skinne- og byside)", "Probe: {\"cap\":[], \"hasGame\":true}. Publiceret til 3dby-repoet."]}, {"dato": "2026-12-26 (eftermiddag, v17 — infrastruktur + landemærker)", "punkter": ["Marinavej: L-formet vej fra ringvejen (80,45) østpå til (150,45) og nordpå til marinaen (150,78) med fortov, kantsten, midterstriber, zebra og 3 gadelygter", "Elværksvej (ringvejen→kraftstationen) og Boligvej (ringvejen→boligkvarteret Sydtang) med samme udstyr; niveauovergang hvor Marinavej krydser skinneringen (122,45) med X-markering og 2 røde advarselslygter", "5 parkeringspladser med malede streger, lygtepæl og parkerede biler: torv (58,34), marina (139,72), boligkvarter (24,-116), Sydtang (12,-121), Østport (102,-98); grusstier til nærmeste vej/sti", "Bilerne er nu detaljerige (karosseri, mørk kabine, bølge, hjul, for-/baglygter, nummerplade) med varianter taxi og van; 8 parkerede biler fordelt over pladserne", "Toget: plov foran lokomotivet, buffere, førerhus-vinduer, nummerplade HT 1907, døre og tagventiler på vognene, varmt lys i vinduerne, 9 røgpyffer og en 4. vogn (fladvogn) med trækister", "2 toghalte med perron, skyddel, bænk og navneskilt: Sydtang (0,-126) og Østport (87,-87), begge med grussti fra nærmeste vej", "Bus ved busstoppestedet (5,110) med vinduer, døre og hjul", "Landemærker (mod_landmarks.js): marina med T-kaj, baadhus og 4 både; kraftstationen Hermes Kraft med skorstenes, røg og master; boligkvarteret Sydtang med 10 huse, haver og skole m. legeplads; 3 vindmøller + udsigtsplatform på bakketoppen (-40,108)", "Natur: rørklaser ved marinaen, blomsterbed (0,-114), buske ved kraftstationen; træer/sten undgår alle nye veje og pladser via __BUILD_SPOTS", "Probe: {\"cap\":[], \"hasGame\":true}. Publiceret til 3dby-repoet."]}, {"dato": "2026-12-26 (nat, v15)", "punkter": ["Slot: brønd (stenmur + keglehætte) og 2 tønder på stenpladsen ved porten (182,-19) — uden for voldmuren, så de er synlige", "Store sø: parasol + bænk på østbredden (208,131)/(209,133.5) som modsvar til vestsiden; ~10 rør i buet klase langs nordbredden (r≈38.3-39.2, uden for vandet)", "Station: 2 bænke (3.5,98)/(-3.5,108) + 2 små gadelygter (3,92)/(-3,112) langs stationstien; 4 popler i x=±9 som allé", "Torv: opslagstavle med tag i hjørnet (27,31); stablede trækasser + æblekurv ved kaffekiosken (37.5,12)/(32.5,12.5)/(31.4,11.6)", "Slotvej: 3 gadelygter på (100,-47)/(140,-47)/(165,-47)", "Tunnelbakke: 5 runde buske i bue ved foden (103,26)/(92,11)/(93,-14)/(112,-30)/(142,-25)", "Flodens vestbred: 3 birketræer (−101,-10)/(−102,2)/(−103,26) — sidste skubbet vest om, så den ikke stod i vandet", "Probe: {\"cap\":[], \"hasGame\":true}. Publiceret til 3dby-repoet (710243 bytes live)."]}, {"dato": "2026-12-25 (nat, v14)", "punkter": ["Torvet: 2 gadelygter på pladen (22,15)/(48,35) + kaffekiosk med rød/hvid awning i sydkanten (35,11)", "Station: afgangsskilt med ur på perronen (-11,121.5) + 3 statiske figurer (perron + stationsti)", "Slot: 2 vagter ved porten (186.5/193.5,-22) + rødt banner på rammetårnet; grussti (156,-35)→(166,85) slot→sø, øst om tunnelbakken", "Tunnelportaler: stenvolde + løse sten ved fod af hver portal, så de ikke ser ud til at svæve", "Hvedemarken: 3 halmballer; den lille sø: 4 ænder der cirkler; flodens østbred: 6 løvtræer i række", "Probe: {\"cap\":[], \"hasGame\":true}. Publiceret til 3dby-repoet."]}, {"dato": "2026-12-24 (nat, v13)", "punkter": ["Torvet: grussti østpå til ringvejen, 2 affaldsspande, 4 plantekasser med buske i hjørnerne", "Station: 3 cykelstativ vest for stationstien + zebra-overgang hvor stien rammer ringvejen", "Slot: 2 bænke vendt mod porten på slotpladsen; grussti fra tunnelportalens fod til slotvejen", "Store sø: parasol + bænk på strandringens tomme vestside (vendt østpå)", "Floden vest for byen: lille fiskebro med dæk og to stolper over det smalle vandparti", "Hvedemarken (100,150): fugleskræmsel med hat som landemærke"]}];</script>
+<script>window.__CHANGES__ = [{"dato": "2026-12-28 (nat, v22)", "punkter": ["Torv: bænk ved (35,40) vendt mod fontænen som hvilested ved café-siden", "Station: 12 hjul til de tre parkerede biler + fire små blomsterkasser langs stationstien", "Tunnelbakke: to gule portalskilte ved sporet + picnicbord med to sæder ved (158,0)", "Slotsvej: retningsskilt med lyse pile ved (160,-33)", "Slot: to blomsterkasser langs de indre vest-/østmure", "Store sø: to strandstole og et bord på sydøstlig sandring + to blomstrende buske på østgræsset"]}, {"dato": "2026-12-27 (eftermiddag, v21)", "punkter": ["Torv: farverig lyskæde langs café-siden, 2 caféborde med stole, frugt ved kiosken og 3 animerede bølgeringe i fontænen", "Station: 3 rejsende med kufferter, bagagevogn og 4 varme perronlamper", "Tunnelbakke: udsigtspunkt med rund platform, bænk og vugende flag, 6 flankesten samt instancerede grøntuer og blomster", "Optimering: statisk batching af identiske geometri/materiale-par; stateful tog/bil/sky/vand markeres eksplicit og køres ikke tørt; browserprobe viste 2073 draw calls mod baseline 4101, 289 batches og ingen JavaScript-fejl", "Probe: {\"cap\":[], \"hasGame\":true}; animationsprobe bekræftede dynamiske objekter efter 45 frames"]}, {"dato": "2026-12-27 (nat, v20)", "punkter": ["Torv: 2 nye markedsboder med skråt stribede tag (rød/hvid på (27,20), blå/hvid på (27,12)) i det tomme sydvest-parti", "Torv: 3 små ænder i fontænens kar (37.8,26.5)/(32.3,26.7)/(34.5,21.8), vendt i hver sin retning", "Station: gul sikkerhedslinje langs hele perronkanten ved skinnerne + billetautomat (grå boks med mørk skærm) ved indgangsdøren (24.6,118.4)", "Busstop: blåt busstopsskilt på stang (8.6,119.3) ved den eksisterende bænk", "Gård (-160,40): vandredning til dyrene — trækasse med blå vandflade og jernbånd (-152,34)", "Tunnelbakke: 6 sten i buet kant ved foden (undgår portalerne) + 3 runde buske på kuppens nøgne flanker i forskellige højder", "Store sø: rødt og blåt strandklæde + gul strandbold på den tomme sydlige sandstrandring (r≈39-40, på sandet ikke i vandet)", "Floden: 4 rørklaser langs midterpartiet (inde i det grunde ved østbredden, uden for skinneringen) + 2 sten i vandet", "Lille sø: 5 åkande/liljeblade som flade grønne skiver + 1 hvid blomst på det største blad", "Bjergfod: 6 fyrretræer (x=28-66, z=-153..-161) som blød overgang fra byens sydkant til bjergkæden", "Probe: {\"cap\":[], \"hasGame\":true} + scene-graph-tjek bekræfter alle 10 elementer. Publiceret til 3dby-repoet (779233 bytes live)."]}, {"dato": "2026-12-26 (aften, v19 — feedback: hav/strand, træer, fugle, bakke, skilt)", "punkter": ["Hav og stor sandstrand i NV-hjørnet ved grandskoven: havflade r=58 (-180,185), 3 sandstrand-partier, 3 parasoller med helklæder, 5 sejlbåde (skrog, dæk, mast, stort sejl + i skrogfarve) der bølger og drejer sig langsomt, brygge med rep-stolper", "\"Hermes Bad\"-station ved stranden: bygning med rødt tag, dør og vinduer mod stranden, perron, parkering med malede streger og dobbeltsidet \"Hermes Bad\"-skilt (mod strand og vej)", "Fin vej til badet: L-formet asfaltvej fra ringvejen (-52,75) nordpå og vestpå til stationen (-132,140) med midterstriber og jernbaneovergang ved skinnerne; byggespots så naturen ikke vokser i vejen", "Tunnelbakken ombygget til stor, rund græsbakke: halvt synket kugle (r=30) i stedet for tre kegler — ingen spids, glat grønt tag; fyrrene følger kuglens overflade via thY()", "Træerne 3× større: fyrskoven 150 stk. i NV + 30 spredte, løvskoven bag slottet 140 stk. med højere stammer og bredere kroner; løvtræerne blandet blandt fyrrene også 3×", "Fugleflokkene: én fælles mere detaljeret fugle-model (krop, hoved, orange næb, hale, to vinger) i alle tre flokke, 8 fugle pr. flokke", "Navneskilt \"Hermes-town\" på stations tagkant vendt mod skinnerne (10×2) — synligt fra toget; stadig også fra perronen og bysiden", "Krone-afstand: træer holdt 10 enheder væk fra alle bygningsspot (ikke kun 2), så 3×-kroner ikke hænger op over huse, skole og boligkvarter", "Trætetthed: min-afstand 14 (løvskov bag slottet) og 15 (fyrskov) mellem træerne + større skovarealer — skovene står ikke længere for tæt sammen", "Sejlbådene sejler nu rundt i havet i cirkulære baner (med kurs, bølger og hældning) — som folk og dyr andre steder", "Badegæster på stranden: 3 der solbader, 3 der går/vipper og 2 der bader og driver langs kysten", "Probe: {\"cap\":[], \"hasGame\":true}. Publiceret til 3dby-repoet."]}, {"dato": "2026-12-26 (aften, v18 — feedback: veje, parkering, bakker, tog, skilte)", "punkter": ["Vejkrydsningerne ryddet: Elværksvej og Boligvej starter nu præcist ved ringvejens ydre kant — ingen fortov/kantsten skævt igennem asfalten, og zebraerne i selve ringvejen er fjernet; Marinavej starter fladt ved ringvejen (ingen asfalt-over-asfalt-flimmer)", "Havnevej: ny asfaltvej fra slotvejen (102,-42) til Østport-parkeringen (102,-98) med midterstriber, fortov, kantsten og niveauovergang hvor den krydser skinnerne (102,-80.6) med X-markering og 2 advarselslygter", "Parkeringspladser nu forbundet med veje: boligkvarter-parkeringen har grussti til Boligvejs-end (12.5,-113.5), Sydtang-parkeringen rører holdestien, Østport-parkeringen ligger ved Havnevej med ny kort sti til perronen", "Tunnelbakken (122,0) er nu terrasseret: tre kegler i stigende grønne nuancer, 7 fyr paa skraaningerne paa forskellige hoejder og 10 sten i foden", "Vindmøllerne flyttet ud af byen: bakken (-40,108) → (-60,172) uden for skinneringen; møller, udsigtsplatform, grussti og brosten fulgt med; stien får niveauovergang ved skinnerne (-60,115.3) og byggespots saa naturen ikke vokser i den", "Toget standser nu ved alle tre stop: Hermes-town station, Sydtang og Østport — rutevislingen er udvidet med stopIndex", "Skilte vendes begge veje: \"Hermes-town\" på stationen og navneskiltene på Sydtang- og Østport-halterne er nu også fra begge perronsider (skinne- og byside)", "Probe: {\"cap\":[], \"hasGame\":true}. Publiceret til 3dby-repoet."]}, {"dato": "2026-12-26 (eftermiddag, v17 — infrastruktur + landemærker)", "punkter": ["Marinavej: L-formet vej fra ringvejen (80,45) østpå til (150,45) og nordpå til marinaen (150,78) med fortov, kantsten, midterstriber, zebra og 3 gadelygter", "Elværksvej (ringvejen→kraftstationen) og Boligvej (ringvejen→boligkvarteret Sydtang) med samme udstyr; niveauovergang hvor Marinavej krydser skinneringen (122,45) med X-markering og 2 røde advarselslygter", "5 parkeringspladser med malede streger, lygtepæl og parkerede biler: torv (58,34), marina (139,72), boligkvarter (24,-116), Sydtang (12,-121), Østport (102,-98); grusstier til nærmeste vej/sti", "Bilerne er nu detaljerige (karosseri, mørk kabine, bølge, hjul, for-/baglygter, nummerplade) med varianter taxi og van; 8 parkerede biler fordelt over pladserne", "Toget: plov foran lokomotivet, buffere, førerhus-vinduer, nummerplade HT 1907, døre og tagventiler på vognene, varmt lys i vinduerne, 9 røgpyffer og en 4. vogn (fladvogn) med trækister", "2 toghalte med perron, skyddel, bænk og navneskilt: Sydtang (0,-126) og Østport (87,-87), begge med grussti fra nærmeste vej", "Bus ved busstoppestedet (5,110) med vinduer, døre og hjul", "Landemærker (mod_landmarks.js): marina med T-kaj, baadhus og 4 både; kraftstationen Hermes Kraft med skorstenes, røg og master; boligkvarteret Sydtang med 10 huse, haver og skole m. legeplads; 3 vindmøller + udsigtsplatform på bakketoppen (-40,108)", "Natur: rørklaser ved marinaen, blomsterbed (0,-114), buske ved kraftstationen; træer/sten undgår alle nye veje og pladser via __BUILD_SPOTS", "Probe: {\"cap\":[], \"hasGame\":true}. Publiceret til 3dby-repoet."]}, {"dato": "2026-12-26 (nat, v15)", "punkter": ["Slot: brønd (stenmur + keglehætte) og 2 tønder på stenpladsen ved porten (182,-19) — uden for voldmuren, så de er synlige", "Store sø: parasol + bænk på østbredden (208,131)/(209,133.5) som modsvar til vestsiden; ~10 rør i buet klase langs nordbredden (r≈38.3-39.2, uden for vandet)", "Station: 2 bænke (3.5,98)/(-3.5,108) + 2 små gadelygter (3,92)/(-3,112) langs stationstien; 4 popler i x=±9 som allé", "Torv: opslagstavle med tag i hjørnet (27,31); stablede trækasser + æblekurv ved kaffekiosken (37.5,12)/(32.5,12.5)/(31.4,11.6)", "Slotvej: 3 gadelygter på (100,-47)/(140,-47)/(165,-47)", "Tunnelbakke: 5 runde buske i bue ved foden (103,26)/(92,11)/(93,-14)/(112,-30)/(142,-25)", "Flodens vestbred: 3 birketræer (−101,-10)/(−102,2)/(−103,26) — sidste skubbet vest om, så den ikke stod i vandet", "Probe: {\"cap\":[], \"hasGame\":true}. Publiceret til 3dby-repoet (710243 bytes live)."]}, {"dato": "2026-12-25 (nat, v14)", "punkter": ["Torvet: 2 gadelygter på pladen (22,15)/(48,35) + kaffekiosk med rød/hvid awning i sydkanten (35,11)", "Station: afgangsskilt med ur på perronen (-11,121.5) + 3 statiske figurer (perron + stationsti)", "Slot: 2 vagter ved porten (186.5/193.5,-22) + rødt banner på rammetårnet; grussti (156,-35)→(166,85) slot→sø, øst om tunnelbakken", "Tunnelportaler: stenvolde + løse sten ved fod af hver portal, så de ikke ser ud til at svæve", "Hvedemarken: 3 halmballer; den lille sø: 4 ænder der cirkler; flodens østbred: 6 løvtræer i række", "Probe: {\"cap\":[], \"hasGame\":true}. Publiceret til 3dby-repoet."]}];</script>
 <script>/**
  * @license
  * Copyright 2010-2021 Three.js Authors
@@ -1440,6 +1440,70 @@ function buildTown(){
   for (var slx = -12; slx <= 12; slx += 8){
     noShadow(cyl(0.04, 0.04, 0.8, 0x4a3527, slx, 4.75, 123, 6));
     noShadow(sph(0.28, stationLampMat, slx, 4.25, 123, 8));
+  }
+
+  // n28T (1) Bænk på torvets top y=0.2. Ryglænet vender mod +z,
+  // n28T så sædet vender mod -z og dermed mod fontænen på (35,25).
+  benk(35, 40, 0.2);
+
+  // n28T (2) Fire hjul på hver af de tre parkerede biler — tolv hjul i alt.
+  // n28T Hjulaksen ligger langs z og hjulene står med radius 0.28 på y=0.28.
+  for (var n28TCar = 0; n28TCar < 3; n28TCar++){
+    var n28TBilX = 10.4 + n28TCar * 3.3;
+    for (var n28TAx = -1; n28TAx <= 1; n28TAx += 2){
+      for (var n28TAz = -1; n28TAz <= 1; n28TAz += 2){
+        var n28TWheel = cyl(0.28, 0.28, 0.18, 0x25282b,
+                            n28TBilX + n28TAx * 0.9, 0.28,
+                            118.5 + n28TAz * 0.75, 8);
+        n28TWheel.rotation.x = Math.PI/2;
+        noShadow(n28TWheel);
+      }
+    }
+  }
+
+  // n28T (3) To portalskilte vest for de eksisterende løse sten. De smalle
+  // n28T paneler vender mod vest og sporet; gule paneler med hvide striber.
+  var n28TPortalZ = [28.3, -28.3];
+  for (var n28TPi = 0; n28TPi < n28TPortalZ.length; n28TPi++){
+    var n28TPz = n28TPortalZ[n28TPi];
+    noShadow(cyl(0.07, 0.07, 2.2, 0x5a6570, 133, 1.1, n28TPz, 8));
+    noShadow(box(0.12, 0.75, 1.6, 0xf2c832, 133, 2.35, n28TPz));
+    noShadow(box(0.03, 0.12, 1.25, 0xf5f5f0, 132.925, 2.2, n28TPz));
+    noShadow(box(0.03, 0.12, 1.25, 0xf5f5f0, 132.925, 2.5, n28TPz));
+  }
+
+  // n28T (4) Picnicbord med to sæder, roteret mod tunnelbakken (122,0).
+  // n28T Det østlige sæde vender vestpå; grusstien ved x=153-154 holdes fri.
+  var n28TPicnic = new T.Group();
+  n28TPicnic.position.set(158, 0, 0);
+  n28TPicnic.rotation.y = Math.PI/2;
+  S.add(n28TPicnic);
+  noShadow(box(1.8, 0.12, 0.8, 0x9a6b3f, 0, 0.78, 0, 0, n28TPicnic));
+  noShadow(box(1.8, 0.1, 0.35, 0x9a6b3f, 0, 0.45, -0.75, 0, n28TPicnic));
+  noShadow(box(1.8, 0.1, 0.35, 0x9a6b3f, 0, 0.45, 0.75, 0, n28TPicnic));
+  for (var n28TLegX = -1; n28TLegX <= 1; n28TLegX += 2){
+    for (var n28TLegZ = -1; n28TLegZ <= 1; n28TLegZ += 2){
+      noShadow(box(0.12, 0.72, 0.12, 0x5a4632,
+                   n28TLegX * 0.65, 0.36, n28TLegZ * 0.27, 0, n28TPicnic));
+      noShadow(box(0.12, 0.4, 0.12, 0x5a4632,
+                   n28TLegX * 0.65, 0.2, n28TLegZ * 0.75, 0, n28TPicnic));
+    }
+  }
+
+  // n28T (5) Retningsskilt nord for slotsvejen og øst for grusstien.
+  // n28T Mørkt panel med to lyse pile dannet af box-striber og uden tekst.
+  noShadow(cyl(0.08, 0.08, 2.0, 0x5a6570, 160, 1.0, -33, 8));
+  noShadow(box(1.8, 1.4, 0.12, 0x26323a, 160, 2.5, -33));
+  var n28TArrowY = [2.8, 2.2];
+  for (var n28TAi = 0; n28TAi < n28TArrowY.length; n28TAi++){
+    var n28TAy = n28TArrowY[n28TAi];
+    noShadow(box(0.9, 0.07, 0.03, 0xf5f5f0, 160, n28TAy, -33.075));
+    var n28THeadA = noShadow(box(0.32, 0.07, 0.03, 0xf5f5f0,
+                                 160.32, n28TAy + 0.113, -33.075));
+    n28THeadA.rotation.z = -Math.PI/4;
+    var n28THeadB = noShadow(box(0.32, 0.07, 0.03, 0xf5f5f0,
+                                 160.32, n28TAy - 0.113, -33.075));
+    n28THeadB.rotation.z = Math.PI/4;
   }
 }
 ;
@@ -3177,6 +3241,68 @@ function buildNature(){
   hillStemGeo.translate(0, 0.2, 0);
   buildInstances(hillStemGeo, mat(0x3e7d32), hillStemItems);
   buildInstances(new T.SphereGeometry(0.12, 6, 4), mat(0xffffff), hillHeadItems);
+
+  // n28N0: Genbrugelig low-poly træblomsterkasse; bunden ligger på baseY.
+  function n28FlowerBox(x,z,baseY,color){
+    var n28nKasse = grp(x, baseY, z);
+    noShadow(box(0.72, 0.34, 1.25, 0x8a5a3a, 0, 0.17, 0, 0, n28nKasse));
+    noShadow(box(0.56, 0.05, 1.08, 0x4a3527, 0, 0.36, 0, 0, n28nKasse));
+    var n28nBlomstZ = [-0.38, 0, 0.38];
+    for (var n28nBlomstI = 0; n28nBlomstI < n28nBlomstZ.length; n28nBlomstI++){
+      noShadow(cyl(0.025, 0.035, 0.28, 0x3e7d32, 0, 0.51, n28nBlomstZ[n28nBlomstI], 6, n28nKasse));
+      noShadow(sph(0.13, color, 0, 0.69, n28nBlomstZ[n28nBlomstI], 6, n28nKasse));
+    }
+    return n28nKasse;
+  }
+
+  // n28N1: To små træblomsterkasser langs stationstien; midterstien holdes fri.
+  n28FlowerBox(-6, 88, 0.08, 0xd94b4b);
+  n28FlowerBox(6, 88, 0.08, 0xf2c14e);
+
+  // n28N2: To strandstole og et lille runt bord på sandringen.
+  //     Lokal +z vender mod søcentret (170,125), så ryglænene peger væk fra søen.
+  var n28nStole = [[198, 97, 0x2e6db4], [201, 100, 0xd8342c]];
+  for (var n28nStolI = 0; n28nStolI < n28nStole.length; n28nStolI++){
+    var n28nStolData = n28nStole[n28nStolI];
+    var n28nStol = grp(n28nStolData[0], 0.12, n28nStolData[1]);
+    n28nStol.rotation.y = Math.atan2(170 - n28nStolData[0], 125 - n28nStolData[1]);
+    noShadow(box(0.86, 0.12, 0.86, n28nStolData[2], 0, 0.43, 0, 0, n28nStol));
+    noShadow(box(0.86, 0.62, 0.1, n28nStolData[2], 0, 0.78, -0.4, 0, n28nStol));
+    for (var n28nBenI = 0; n28nBenI < 4; n28nBenI++){
+      var n28nBenX = n28nBenI % 2 === 0 ? -0.32 : 0.32;
+      var n28nBenZ = n28nBenI < 2 ? -0.32 : 0.32;
+      noShadow(box(0.09, 0.38, 0.09, 0x5a4632, n28nBenX, 0.19, n28nBenZ, 0, n28nStol));
+    }
+  }
+  var n28nBord = grp(199.5, 0.12, 98.5);
+  noShadow(cyl(0.32, 0.38, 0.08, 0x5a4632, 0, 0.04, 0, 8, n28nBord));
+  noShadow(cyl(0.07, 0.09, 0.62, 0x5a4632, 0, 0.39, 0, 6, n28nBord));
+  noShadow(cyl(0.58, 0.58, 0.12, 0xf2c14e, 0, 0.76, 0, 8, n28nBord));
+
+  // n28N3: To blomsterkasser langs slotmurenes indre vest-/østside på stenpladen.
+  //     Donjonen og de fire hjørnetårne holdes fri.
+  n28FlowerBox(177.5, -40, 0.155, 0xc96bc9);
+  n28FlowerBox(202.5, -40, 0.155, 0xf5f5f0);
+
+  // n28N4: To runde buske med kontrasterende blomster uden for sandringen og rørene.
+  var n28nBuske = [[214, 110, 0xf2c14e], [214, 140, 0xd94b4b]];
+  var n28nBlomstPunkter = [[-0.55, -0.25], [0.45, -0.45], [0.55, 0.3], [-0.35, 0.5], [0, 0]];
+  for (var n28nBuskI = 0; n28nBuskI < n28nBuske.length; n28nBuskI++){
+    var n28nBuskData = n28nBuske[n28nBuskI];
+    var n28nBusk = grp(n28nBuskData[0], 0.08, n28nBuskData[1]);
+    var n28nBuskKugle = noShadow(sph(0.95, 0x4a8a3c, 0, 0.58, 0, 7, n28nBusk));
+    n28nBuskKugle.scale.y = 0.7;
+    for (var n28nBlomstI2 = 0; n28nBlomstI2 < n28nBlomstPunkter.length; n28nBlomstI2++){
+      var n28nBlomstP = n28nBlomstPunkter[n28nBlomstI2];
+      noShadow(cyl(0.025, 0.035, 0.22, 0x3e7d32, n28nBlomstP[0], 0.93, n28nBlomstP[1], 6, n28nBusk));
+      noShadow(sph(0.14, n28nBuskData[2], n28nBlomstP[0], 1.08, n28nBlomstP[1], 6, n28nBusk));
+    }
+  }
+
+  // n28N5: To ekstra blomsterkasser ved stationstiens vestside; midterstien,
+  //        poplerne og bussen ved (5,110) holdes fri.
+  n28FlowerBox(-4, 102, 0.09, 0xb06bd6);
+  n28FlowerBox(-4, 110, 0.09, 0xf2c14e);
 }
 ;
 function buildLife(){
