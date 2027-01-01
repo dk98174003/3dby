@@ -199,6 +199,82 @@ var TRACK_R = 130;                     // rund togbane
     c.rotation.x = Math.PI;
     rock(f[3]*0.5, 0x77726a, f[0]+f[3], f[1]+4, f[2]-f[3], null);
   }
+  // v28: naturlig klippekant — græstuer der hænger over kanten, sten indlejret i
+  // jord- og klippevæggene, jordfarvede pletter og erosionstribes, så kanten ikke
+  // ser ud som et låg lagt på en kasse. Deterministisk (seedet rnd); ingen struktur.
+  (function edgeDetail(){
+    var seed = 987654321;
+    function re(){ seed = (seed * 1103515 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+    function pick(a){ return a[(re() * a.length) | 0]; }
+    var turfC = [0x7ec850, 0x74bd4a, 0x6ab043];
+    var jordC = [0x6b4a32, 0x8a6a4a, 0x71513a, 0x94744f];
+    var stenC = [0x77726a, 0x6f6a61, 0x847e73];
+    var W = 278;                                       // jordvæg (556/2); græskanten ved 280
+    function slab(k, along, yC, w, h, d, col){         // k: 0=+x 1=-x 2=+z 3=-z
+      var c = W - 1 + d / 2;
+      if (k === 0) noShadow(box(d, h, w, col,  c, yC, along));
+      else if (k === 1) noShadow(box(d, h, w, col, -c, yC, along));
+      else if (k === 2) noShadow(box(w, h, d, col, along, yC,  c));
+      else noShadow(box(w, h, d, col, along, yC, -c));
+    }
+    function sten(k, along, y, r, col){                // halvindlejret sten i væggen
+      var x = 0, z = 0;
+      if (k === 0){ x = W; z = along; } else if (k === 1){ x = -W; z = along; }
+      else if (k === 2){ x = along; z = W; } else { x = along; z = -W; }
+      rock(r, col, x, y, z, null);
+    }
+    function lag(k, yC, hgt, len, thick, col, along){  // vandret jordlag mod væggen
+      if (k === 0) noShadow(box(thick, hgt, len, col,  W, yC, along));
+      else if (k === 1) noShadow(box(thick, hgt, len, col, -W, yC, along));
+      else if (k === 2) noShadow(box(len, hgt, thick, col, along, yC,  W));
+      else noShadow(box(len, hgt, thick, col, along, yC, -W));
+    }
+    var k, t, along, w, h, d, py, sy;
+    for (k = 0; k < 4; k++){
+      // 1) græstuer hængende over kanten (vest-siden undgår vandfaldet ved z=-61)
+      t = -272;
+      while (t < 266){
+        w = pick([6, 10, 14]); h = pick([3, 5]); d = pick([4, 5, 6]);
+        along = t + w / 2;
+        t += w + 6 + re() * 11;
+        if (k === 1 && Math.abs(along + 61) < 14) continue;
+        slab(k, along, -h / 2, w, h, d, pick(turfC));
+      }
+      // 2) sten indlejret i jordvæg (y -8..-42) og klippevæg (y -46..-59)
+      for (t = 0; t < 10; t++){
+        along = -268 + re() * 536;
+        if (k === 1 && Math.abs(along + 61) < 15){ t--; continue; }
+        sten(k, along, -8 - re() * 34, pick([1.6, 2.6, 4.0]), pick(stenC));
+      }
+      for (t = 0; t < 4; t++){
+        along = -268 + re() * 536;
+        if (k === 1 && Math.abs(along + 61) < 15){ t--; continue; }
+        sten(k, along, -46 - re() * 13, pick([2.6, 4.0]), pick(stenC));
+      }
+      // 3) jordlag: lyse topjord- og mørke underjordbånd + brudte mellemlag
+      lag(k, -11, 10, 556, 1.0, 0x8a6a4a, 0);         // øvre jordlag (topjord)
+      lag(k, -39, 9, 556, 1.0, 0x6b4a32, 0);          // nedre jordlag (underjord)
+      for (t = 0; t < 5; t++){
+        along = -250 + re() * 500;
+        if (k === 1 && Math.abs(along + 61) < 12){ t--; continue; }
+        lag(k, -14 - re() * 22, pick([2.5, 4]), pick([40, 80, 120]), 0.8, pick(jordC), along);
+      }
+      for (t = 0; t < 2; t++){
+        along = -240 + re() * 480;
+        h = pick([12, 18, 24]);
+        sy = -7 - h / 2 - re() * 6;
+        if (k === 0) noShadow(box(0.4, h, 1.0, 0x5f432e, W + 0.12, sy, along));
+        else if (k === 1) noShadow(box(0.4, h, 1.0, 0x5f432e, -(W + 0.12), sy, along));
+        else if (k === 2) noShadow(box(1.0, h, 0.4, 0x5f432e, along, sy, W + 0.12));
+        else noShadow(box(1.0, h, 0.4, 0x5f432e, along, sy, -(W + 0.12)));
+      }
+      // 4) store klippeudskæringer ved jord/klippe-overgangen (y≈-44)
+      for (t = 0; t < 2; t++){
+        along = -250 + re() * 500;
+        sten(k, along, -44 + (re() - 0.5) * 4, 4.5, pick(stenC));
+      }
+    }
+  })();
 })();
 
 // ===== kamera: træk = drej, högre klik/2 fingre = pan, scroll/næb = zoom, blød damping =====
@@ -263,6 +339,35 @@ canvas.addEventListener('touchmove', function(e){
   }
 }, {passive:true});
 canvas.addEventListener('touchend', function(){ pinch0 = 0; if (dragMode === 'pan') dragMode = null; }, {passive:true});
+
+// v28: dobbeltklik/dobbelttap — camera flyver blødt til det klikkede punkt og zoomer ind
+var zoomRay = new T.Raycaster(), zoomMv = new T.Vector2();
+function zoomToPoint(cx, cy){
+  zoomMv.x = cx / window.innerWidth * 2 - 1;
+  zoomMv.y = -(cy / window.innerHeight) * 2 + 1;
+  zoomRay.setFromCamera(zoomMv, camera);
+  var hits = zoomRay.intersectObjects(scene.children, true);
+  for (var h = 0; h < hits.length; h++){
+    var p = hits[h].point;
+    if (p.y < -0.5 || p.y > 60) continue;                       // svevende sten, skyer og sol fra
+    if (Math.abs(p.x) > 292 || Math.abs(p.z) > 292) continue;   // uden for platformen
+    camT.tx = p.x; camT.tz = p.z;
+    camT.ty = Math.max(0.5, Math.min(10, p.y));
+    camT.dist = Math.min(camT.dist, 75);                         // zoom ind, aldrig ud
+    clampCam();
+    return;
+  }
+}
+canvas.addEventListener('dblclick', function(e){ zoomToPoint(e.clientX, e.clientY); });
+var tapT = 0, tapX = 0, tapY = 0;
+canvas.addEventListener('pointerup', function(e){
+  if (e.pointerType !== 'touch') return;                         // mus bruger dblclick-events
+  var now = performance.now();
+  if (now - tapT < 320 && Math.abs(e.clientX - tapX) < 30 && Math.abs(e.clientY - tapY) < 30){
+    zoomToPoint(e.clientX, e.clientY);
+    tapT = 0;
+  } else { tapT = now; tapX = e.clientX; tapY = e.clientY; }
+});
 
 window.addEventListener('resize', function(){
   camera.aspect = window.innerWidth/window.innerHeight;
@@ -2048,12 +2153,20 @@ function buildLandmarks(){
     }
   });
 
-  // vandindtag: vandret cyl-rør fra halens vestvæg mod floden ≈(-98,-88)
-  var rør = cyl(0.4, 0.4, 13.5, 0x777d82, -92, 0.85, -88, 8);
-  rør.rotation.z = Math.PI/2;
-  box(1.0, 1.0, 1.0, 0x5a6570, -98.3, 0.7, -88);                                  // indtagshoved i floden
-  box(0.15, 0.85, 0.15, 0x5a6570, -95, 0.42, -88);                                // støttebuer
-  box(0.15, 0.85, 0.15, 0x5a6570, -90, 0.42, -88);
+  // vandindtag: rør der hælder NED fra kraftværket og forsvinder i floden.
+  // v28: omlagt så røret aldrig går over skinnerne — det holder sig inde for
+  // skinneringen (r=130) og løber i en mørk dybginge præcis hvor det rammer vandet.
+  var rAx = -86, rAz = -88, rBx = -97.5, rBz = -69.6;
+  var rAy = 2.2, rBy = -0.4;
+  var rdx = rBx - rAx, rdy = rBy - rAy, rdz = rBz - rAz;
+  var rLen = Math.sqrt(rdx*rdx + rdy*rdy + rdz*rdz);
+  var rør = cyl(0.35, 0.35, rLen, 0x777d82, (rAx+rBx)/2, (rAy+rBy)/2, (rAz+rBz)/2, 8);
+  rør.quaternion.setFromUnitVectors(new T.Vector3(0,1,0), new T.Vector3(rdx,rdy,rdz).normalize());
+  var tIn = (rAy - 0.20) / (rAy - rBy);                       // hvor røret rammer vandoverfladen (y=0.20)
+  noShadow(cyl(2.8, 2.8, 0.12, 0x1c3f63, rAx + rdx*tIn, 0.22, rAz + rdz*tIn, 12));  // mørk dybginge ved indlobet
+  var p16 = rAy + rdy*0.16, p32 = rAy + rdy*0.32;             // rørets højde ved buerne
+  box(0.15, p16, 0.15, 0x5a6570, rAx + rdx*0.16, p16/2, rAz + rdz*0.16);          // støttebuer
+  box(0.15, p32, 0.15, 0x5a6570, rAx + rdx*0.32, p32/2, rAz + rdz*0.32);
 
   // 2 gittermaster (tynde bokse) + gerade kabelstripper mellem hinanden og til hallen
   function master(x, z){
@@ -3498,6 +3611,84 @@ function buildNature(){
   __BUILD_SPOTS.push({x:-75, z:140, r:14});
   __BUILD_SPOTS.push({x:-112, z:140, r:14});
   __BUILD_SPOTS.push({x:-134, z:140, r:16});
+
+  // ---------- (24b) blokartbane bag havet (v28, på forespørgsel fra Knud) ----------
+  // Sandbane (oval) i det åbne NV-hjørnet bag havet — arealet ligger helt ude for
+  // r=258 hvor ingen træer plantes, så banen kræver ingen BUILD_SPOTS. Langaksen
+  // peger ud imod platformkanten (-280,280): banen når helt ud til yderkanten.
+  // Tre 3-hjulede landsejl-køretøjer (blokarts) sejler rundt i tre spor.
+  var BK = { cx: -249, cz: 249 };
+  var bkRot = Math.atan2(-(280 - SEA[1]), (-280 - SEA[0]));     // langaksen mod hjørnet
+  var bkg = grp(BK.cx, 0, BK.cz); bkg.rotation.y = bkRot;
+  var bkOut = cyl(1, 1, 0.14, 0xe0d09a, 0, 0.08, 0, 16, bkg); bkOut.scale.set(33, 1, 22);  // sandbane
+  var bkIn = cyl(1, 1, 0.16, 0x7ec850, 0, 0.09, 0, 16, bkg); bkIn.scale.set(24, 1, 13);   // græsplæne indvendigt
+  noShadow(box(1.1, 0.05, 9.4, 0xf5f2ea, 28.5, 0.18, 0, 0, bkg));                           // start/streg
+  for (i = 0; i < 20; i++){                                                                  // midterstribes
+    var bkA = i / 20 * Math.PI * 2;
+    var bkD = noShadow(box(1.7, 0.035, 0.4, 0xf0ede2, 28.5 * Math.cos(bkA), 0.16, 17.5 * Math.sin(bkA), 0, bkg));
+    bkD.rotation.y = Math.atan2(-17.5 * Math.cos(bkA), -28.5 * Math.sin(bkA));
+  }
+  // Startgalge over banen (høj så sejlene kan passere under) med BLOKART-skilt på toppen
+  noShadow(box(0.3, 7.2, 0.3, 0x6b4a2f, 28.5, 3.6, 5.2, 0, bkg));
+  noShadow(box(0.3, 7.2, 0.3, 0x6b4a2f, 28.5, 3.6, -5.2, 0, bkg));
+  noShadow(box(0.3, 0.3, 11.0, 0x6b4a2f, 28.5, 7.0, 0, 0, bkg));
+  var bkCv = document.createElement('canvas'); bkCv.width = 256; bkCv.height = 64;
+  var bkCtx = bkCv.getContext('2d');
+  bkCtx.fillStyle = '#2c3e50'; bkCtx.fillRect(0, 0, 256, 64);
+  bkCtx.strokeStyle = '#d8cfa8'; bkCtx.lineWidth = 4; bkCtx.strokeRect(4, 4, 248, 56);
+  bkCtx.fillStyle = '#ffffff'; bkCtx.font = 'bold 34px sans-serif';
+  bkCtx.textAlign = 'center'; bkCtx.textBaseline = 'middle';
+  bkCtx.fillText('BLOKART', 128, 34);
+  var bkTex = new T.CanvasTexture(bkCv);
+  var bkPlA = new T.Mesh(new T.PlaneGeometry(4.4, 1.1), new T.MeshBasicMaterial({ map: bkTex }));
+  bkPlA.position.set(28.52, 7.75, 0); bkPlA.rotation.y = Math.PI / 2; bkg.add(bkPlA);
+  var bkPlB = new T.Mesh(new T.PlaneGeometry(4.4, 1.1), new T.MeshBasicMaterial({ map: bkTex }));
+  bkPlB.position.set(28.48, 7.75, 0); bkPlB.rotation.y = -Math.PI / 2; bkg.add(bkPlB);
+  // Vindfanger på plænen; dækbarrierer og sanddyner uden for banen
+  noShadow(cyl(0.08, 0.08, 4.2, 0x8a8f98, -8, 2.25, 3, 6, bkg));
+  var bkVimp = noShadow(cone(0.5, 1.7, 0xe86a28, -8.85, 4.05, 3, 6, bkg)); bkVimp.rotation.z = Math.PI / 2;
+  var bkDc = [[36, 6], [-34, -10], [8, -25], [-12, 24]];
+  for (i = 0; i < bkDc.length; i++){
+    noShadow(cyl(0.62, 0.62, 0.34, 0x2a2d31, bkDc[i][0], 0.3, bkDc[i][1], 10, bkg));
+  }
+  var bkBk = [[38, -4], [-30, 16], [2, 27]];
+  for (i = 0; i < bkBk.length; i++){
+    var bkB = noShadow(sph(2.6, 0xe0d09a, bkBk[i][0], 0.1, bkBk[i][1], 8, bkg)); bkB.scale.y = 0.5;
+  }
+  // Blokarts: mørkt chassis, tre hjul, mast og farvet sejl — kører banen rundt
+  function blokart(col){
+    var g = grp(0, 0.15, 0);
+    var c = new T.Group(); c.rotation.x = 0.10; g.add(c);        // læner ind i svingene
+    box(4.4, 0.28, 1.9, 0x3a3f45, 0, 0.62, 0, 0, c);             // chassis
+    box(1.1, 0.34, 1.1, 0x2f3338, -0.3, 0.95, 0, 0, c);          // sæde
+    box(0.28, 0.85, 1.1, 0x2f3338, -0.85, 1.3, 0, 0, c);         // ryglæn
+    var wl;
+    wl = cyl(0.55, 0.55, 0.26, 0x23262b, 1.5, 0.55, 0.95, 8, c);  wl.rotation.x = Math.PI / 2;
+    wl = cyl(0.55, 0.55, 0.26, 0x23262b, 1.5, 0.55, -0.95, 8, c); wl.rotation.x = Math.PI / 2;
+    wl = cyl(0.55, 0.55, 0.26, 0x23262b, -1.6, 0.55, 0, 8, c);    wl.rotation.x = Math.PI / 2;
+    cyl(0.07, 0.07, 5.6, 0x8a6a45, 0.7, 3.5, 0, 6, c);            // mast
+    var sl = cone(1.8, 5.0, col, 1.25, 3.6, 0, 3, c); sl.scale.z = 0.1;   // sejl
+    var bm = cyl(0.055, 0.055, 3.0, 0x8a6a45, 0.4, 1.3, 0, 6, c); bm.rotation.z = Math.PI / 2;  // bom
+    return g;
+  }
+  var bkG = [], bkCol = [0xd8342c, 0x2e6db4, 0xe8a33d];          // rød, blå, orange
+  var bkLane = [-3.0, 0, 3.0], bkSpd = [0.30, 0.24, 0.36], bkPh = [0, 2.2, 4.1];
+  for (i = 0; i < 3; i++) bkG.push(blokart(bkCol[i]));
+  addTick(function(t){
+    var cr = Math.cos(bkRot), sr = Math.sin(bkRot);
+    for (var m = 0; m < 3; m++){
+      var a = t * bkSpd[m] + bkPh[m];
+      var A = 28.5 + bkLane[m], B = 17.5 + bkLane[m];
+      var lx = A * Math.cos(a), lz = B * Math.sin(a);
+      bkG[m].position.set(BK.cx + lx * cr + lz * sr,
+                          0.15 + Math.sin(t * 2.2 + m * 1.9) * 0.02,
+                          BK.cz - lx * sr + lz * cr);
+      var dx = -A * Math.sin(a) * cr + B * Math.cos(a) * sr;
+      var dz =  A * Math.sin(a) * sr + B * Math.cos(a) * cr;
+      bkG[m].rotation.y = Math.atan2(-dz, dx);                   // peger i kursens retning
+      bkG[m].rotation.z = Math.sin(t * 1.6 + m * 2.1) * 0.035;   // let gyngen
+    }
+  });
 
   // ---------- (25) sidste detaljer: tunnelbakke-kant, strandhorn, elverør, åkande og bjergfyr ----------
   // a) Tunnelbakken (122,0): 6 sten i en buet kant langs foden på vestsiden —
